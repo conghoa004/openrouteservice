@@ -1,0 +1,5 @@
+# OpenRouteService generated data, map files, cache, and logs
+ors-docker/elevation_cache/
+ors-docker/files/
+ors-docker/graphs/
+ors-docker/logs/
