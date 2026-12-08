@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ app_title }}</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome 6 -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- TOP NAVBAR -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <i class="fa-solid fa-route"></i>
+        </div>
+        <div>
+          <div class="brand-title">ORS Studio <span class="badge badge-accent">MVC</span></div>
+          <div class="brand-subtitle">OpenRouteService API Tester &amp; Leaflet Visualizer</div>
+        </div>
+      </div>
+
+      <div class="topbar-server">
+        <label class="server-input-wrap" title="ORS v2 Base URL">
+          <span class="server-label">ORS Server</span>
+          <input
+            type="url"
+            id="ors-base-url"
+            class="input-inline"
+            value="{{ default_base_url }}"
+            placeholder="http://127.0.0.1:8082/ors/v2"
+          />
+        </label>
+        <button type="button" id="btn-check-health" class="btn btn-secondary btn-sm">
+          <span id="health-dot" class="status-dot status-unknown"></span>
+          <span id="health-text">Kiểm tra</span>
+        </button>
+      </div>
+
+      <div class="topbar-actions">
+        <select id="preset-select" class="select-sm" title="Chọn kịch bản test mẫu">
+          <option value="">Tải kịch bản mẫu...</option>
+        </select>
+        <button type="button" id="btn-toggle-inspector" class="btn btn-ghost btn-sm" title="Ẩn/Hiện bảng kết quả">
+          <i class="fa-solid fa-chart-column"></i> Kết quả
+        </button>
+        <button type="button" id="btn-theme-toggle" class="btn btn-ghost btn-sm" title="Đổi giao diện Sáng / Tối">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT SIDEBAR: Request Builder -->
+      <aside class="sidebar">
+        <nav class="api-tabs" id="api-tabs" role="tablist">
+          <button class="tab-btn active" data-tab="directions" role="tab" title="Directions"><i class="fa-solid fa-diamond-turn-right"></i><span>Directions</span></button>
+          <button class="tab-btn" data-tab="matrix" role="tab" title="Matrix"><i class="fa-solid fa-table-cells"></i><span>Matrix</span></button>
+          <button class="tab-btn" data-tab="isochrones" role="tab" title="Isochrones"><i class="fa-solid fa-bullseye"></i><span>Isochrones</span></button>
+          <button class="tab-btn" data-tab="snap" role="tab" title="Snap"><i class="fa-solid fa-magnet"></i><span>Snap</span></button>
+          <button class="tab-btn" data-tab="raw" role="tab" title="Health & Raw"><i class="fa-solid fa-terminal"></i><span>Raw</span></button>
+        </nav>
+
+        <div class="sidebar-scroll">
+          <!-- Profile Selector (hidden on Raw tab) -->
+          <section class="panel-block" id="profile-section">
+            <div class="field-row">
+              <label class="field-label" for="ors-profile"><i class="fa-solid fa-car-side"></i> Phương tiện (Profile)</label>
+              <select id="ors-profile" class="input">
+                <option value="driving-car">driving-car (Ô tô)</option>
+                <option value="driving-hgv">driving-hgv (Xe tải nặng)</option>
+                <option value="cycling-regular">cycling-regular (Xe đạp)</option>
+                <option value="cycling-road">cycling-road (Xe đạp đường trường)</option>
+                <option value="cycling-mountain">cycling-mountain (Xe đạp địa hình)</option>
+                <option value="cycling-electric">cycling-electric (Xe đạp điện)</option>
+                <option value="foot-walking">foot-walking (Đi bộ)</option>
+                <option value="foot-hiking">foot-hiking (Leo núi)</option>
+                <option value="wheelchair">wheelchair (Xe lăn)</option>
+              </select>
+            </div>
+          </section>
+
+          <!-- Interactive Coordinates List (hidden on Raw tab) -->
+          <section class="panel-block" id="points-section">
+            <div class="block-header">
+              <div>
+                <h3 class="block-title"><i class="fa-solid fa-location-dot"></i> Tọa độ điểm <span class="count-pill" id="points-count">0</span></h3>
+                <p class="block-hint">Click lên bản đồ để thêm điểm • Kéo marker để chỉnh</p>
+              </div>
+              <div class="btn-group">
+                <button type="button" id="btn-reverse-points" class="btn btn-ghost btn-xs" title="Đảo thứ tự điểm"><i class="fa-solid fa-up-down"></i></button>
+                <button type="button" id="btn-clear-points" class="btn btn-ghost btn-xs danger-text" title="Xóa tất cả điểm"><i class="fa-solid fa-trash-can"></i></button>
+              </div>
+            </div>
+
+            <div id="points-list" class="points-list"></div>
+
+            <div class="add-point-row">
+              <input type="text" id="manual-coord-input" class="input input-sm mono" placeholder="lng, lat (vd: 106.7009, 10.7769)" />
+              <button type="button" id="btn-add-manual-point" class="btn btn-secondary btn-sm"><i class="fa-solid fa-plus"></i> Thêm</button>
+            </div>
+          </section>
+
+          <!-- Tab-specific Options -->
+          <section class="panel-block" id="options-directions">
+            <h3 class="block-title">Tùy chọn Directions</h3>
+            <div class="grid-2">
+              <div class="field-row">
+                <label class="field-label" for="dir-format">Định dạng</label>
+                <select id="dir-format" class="input input-sm">
+                  <option value="geojson">GeoJSON (/geojson)</option>
+                  <option value="json">JSON (Polyline)</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="dir-preference">Ưu tiên</label>
+                <select id="dir-preference" class="input input-sm">
+                  <option value="recommended">recommended</option>
+                  <option value="fastest">fastest</option>
+                  <option value="shortest">shortest</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="dir-units">Đơn vị</label>
+                <select id="dir-units" class="input input-sm">
+                  <option value="km">km</option>
+                  <option value="m">m</option>
+                  <option value="mi">mi</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="dir-radius">Snapping radius (m)</label>
+                <input type="number" id="dir-radius" class="input input-sm" value="2000" min="50" max="50000" />
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="dir-language">Ngôn ngữ chỉ dẫn</label>
+                <select id="dir-language" class="input input-sm">
+                  <option value="vi">Tiếng Việt (vi)</option>
+                  <option value="en">English (en)</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="dir-alternatives">Tuyến thay thế</label>
+                <select id="dir-alternatives" class="input input-sm">
+                  <option value="0">Không</option>
+                  <option value="2">Tối đa 2 tuyến</option>
+                  <option value="3">Tối đa 3 tuyến</option>
+                </select>
+              </div>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="dir-instructions" checked />
+              <span>Bao gồm chỉ dẫn từng bước (instructions)</span>
+            </label>
+          </section>
+
+          <section class="panel-block hidden" id="options-matrix">
+            <h3 class="block-title">Tùy chọn Matrix</h3>
+            <div class="grid-2">
+              <div class="field-row">
+                <label class="field-label" for="mat-units">Đơn vị khoảng cách</label>
+                <select id="mat-units" class="input input-sm">
+                  <option value="km">km</option>
+                  <option value="m">m</option>
+                  <option value="mi">mi</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="mat-resolve">Resolve locations</label>
+                <select id="mat-resolve" class="input input-sm">
+                  <option value="true">true</option>
+                  <option value="false">false</option>
+                </select>
+              </div>
+            </div>
+            <div class="checkbox-group">
+              <label class="checkbox-row">
+                <input type="checkbox" id="mat-metric-duration" checked />
+                <span>duration (giây)</span>
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" id="mat-metric-distance" checked />
+                <span>distance</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="panel-block hidden" id="options-isochrones">
+            <h3 class="block-title">Tùy chọn Isochrones</h3>
+            <div class="grid-2">
+              <div class="field-row">
+                <label class="field-label" for="iso-range-type">Loại phạm vi</label>
+                <select id="iso-range-type" class="input input-sm">
+                  <option value="time">time (giây)</option>
+                  <option value="distance">distance (mét)</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="iso-smoothing">Smoothing (0-100)</label>
+                <input type="number" id="iso-smoothing" class="input input-sm" value="25" min="0" max="100" />
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="iso-range">Các mốc giá trị (cách nhau dấu phẩy)</label>
+              <input type="text" id="iso-range" class="input input-sm mono" value="300, 600, 900" placeholder="300, 600, 900" />
+              <small class="field-help">Lưu ý: ors-config.yml mặc định maximum_intervals: 3</small>
+            </div>
+          </section>
+
+          <section class="panel-block hidden" id="options-snap">
+            <h3 class="block-title">Tùy chọn Snap</h3>
+            <div class="grid-2">
+              <div class="field-row">
+                <label class="field-label" for="snap-format">Định dạng</label>
+                <select id="snap-format" class="input input-sm">
+                  <option value="json">JSON</option>
+                  <option value="geojson">GeoJSON</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="snap-radius">Bán kính tìm đường (m)</label>
+                <input type="number" id="snap-radius" class="input input-sm" value="2000" min="10" max="50000" />
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-block hidden" id="options-raw">
+            <h3 class="block-title">System &amp; Custom Raw API</h3>
+            <div class="quick-actions-grid">
+              <button type="button" id="btn-quick-health" class="btn btn-secondary btn-sm">GET /health</button>
+              <button type="button" id="btn-quick-status" class="btn btn-secondary btn-sm">GET /status</button>
+            </div>
+            <div class="grid-2 mt-2">
+              <div class="field-row">
+                <label class="field-label" for="raw-method">Method</label>
+                <select id="raw-method" class="input input-sm">
+                  <option value="GET">GET</option>
+                  <option value="POST">POST</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="raw-endpoint">Endpoint</label>
+                <input type="text" id="raw-endpoint" class="input input-sm mono" value="/status" placeholder="/directions/driving-car" />
+              </div>
+            </div>
+            <div class="field-row mt-2">
+              <label class="field-label" for="raw-body">JSON Payload (cho POST)</label>
+              <textarea id="raw-body" class="textarea mono" rows="7">{
+  "coordinates": [
+    [106.7009, 10.7769],
+    [106.6817, 10.7626]
+  ]
+}</textarea>
+            </div>
+          </section>
+        </div>
+
+        <div class="sidebar-footer">
+          <button type="button" id="btn-run-test" class="btn btn-primary btn-block">
+            <span class="btn-spinner hidden" id="run-spinner"></span>
+            <span id="run-btn-label"><i class="fa-solid fa-play"></i> Chạy API Test</span>
+            <kbd class="kbd">Ctrl+↵</kbd>
+          </button>
+        </div>
+      </aside>
+
+      <!-- CENTER: Leaflet Interactive Map -->
+      <section class="map-stage">
+        <div id="leaflet-map" class="leaflet-map"></div>
+
+        <!-- Floating Top-Left Map Controls -->
+        <div class="map-overlay map-overlay-top-left">
+          <div class="map-toolbar">
+            <label class="toolbar-item" title="Click bản đồ để thêm điểm">
+              <input type="checkbox" id="chk-map-click-add" checked />
+              <span><i class="fa-solid fa-arrow-pointer"></i> Click bản đồ để thêm điểm</span>
+            </label>
+            <div class="toolbar-divider"></div>
+            <select id="map-baselayer" class="select-xs" title="Chọn nền bản đồ">
+              <option value="osm">OpenStreetMap</option>
+              <option value="carto-light">Carto Positron</option>
+              <option value="carto-dark">Carto Dark</option>
+              <option value="esri-sat" selected>Esri Satellite</option>
+            </select>
+            <button type="button" id="btn-fit-bounds" class="btn btn-ghost btn-xs" title="Zoom vừa tất cả đối tượng"><i class="fa-solid fa-expand"></i> Fit</button>
+          </div>
+        </div>
+
+        <!-- Floating Bottom-Left Coordinate Readout -->
+        <div class="map-overlay map-overlay-bottom-left">
+          <div class="coord-pill mono" id="cursor-coords">
+            ORS [lng, lat]: 106.70090, 10.77690
+          </div>
+        </div>
+
+        <!-- Floating Legend (Dynamic) -->
+        <div class="map-overlay map-overlay-bottom-right hidden" id="map-legend"></div>
+      </section>
+
+      <!-- RIGHT PANEL: Inspector (Summary, Request/cURL, Response JSON, History) -->
+      <section class="inspector" id="inspector-panel">
+        <div class="inspector-header">
+          <div class="status-meta" id="response-meta">
+            <span class="badge badge-neutral">Chưa chạy</span>
+            <span class="meta-text">Nhấn "Chạy API Test" để gửi request</span>
+          </div>
+        </div>
+
+        <nav class="inspector-tabs" id="inspector-tabs">
+          <button class="ins-tab active" data-ins-tab="summary"><i class="fa-solid fa-chart-pie"></i> Tổng quan</button>
+          <button class="ins-tab" data-ins-tab="request"><i class="fa-solid fa-paper-plane"></i> Request</button>
+          <button class="ins-tab" data-ins-tab="response"><i class="fa-solid fa-code"></i> JSON</button>
+          <button class="ins-tab" data-ins-tab="history"><i class="fa-solid fa-clock-rotate-left"></i> Lịch sử <span class="count-pill" id="history-count">0</span></button>
+        </nav>
+
+        <div class="inspector-body">
+          <!-- Summary View -->
+          <div id="ins-summary" class="ins-pane active">
+            <div class="empty-state">
+              <div class="empty-icon"><i class="fa-regular fa-compass"></i></div>
+              <h4>Sẵn sàng kiểm thử OpenRouteService</h4>
+              <p>Chọn tab API bên trái, click lên bản đồ Leaflet để đặt điểm, sau đó nhấn <strong>Chạy API Test</strong>.</p>
+            </div>
+          </div>
+
+          <!-- Request & cURL View -->
+          <div id="ins-request" class="ins-pane hidden">
+            <div class="code-toolbar">
+              <span class="code-title">Request Payload (Có thể chỉnh sửa rồi chạy lại)</span>
+              <div class="btn-group">
+                <button type="button" id="btn-copy-curl" class="btn btn-secondary btn-xs"><i class="fa-regular fa-copy"></i> Copy cURL</button>
+                <button type="button" id="btn-run-edited-json" class="btn btn-primary btn-xs"><i class="fa-solid fa-play"></i> Chạy JSON này</button>
+              </div>
+            </div>
+            <textarea id="editable-request-json" class="code-editor mono" spellcheck="false"></textarea>
+            <div class="code-toolbar mt-3">
+              <span class="code-title"><i class="fa-solid fa-terminal"></i> cURL Command</span>
+            </div>
+            <pre id="curl-preview" class="code-block mono"></pre>
+          </div>
+
+          <!-- Response JSON View -->
+          <div id="ins-response" class="ins-pane hidden">
+            <div class="code-toolbar">
+              <span class="code-title">Raw JSON Response</span>
+              <button type="button" id="btn-copy-response" class="btn btn-secondary btn-xs"><i class="fa-regular fa-copy"></i> Copy JSON</button>
+            </div>
+            <pre id="response-json-view" class="code-block mono">{}</pre>
+          </div>
+
+          <!-- History View -->
+          <div id="ins-history" class="ins-pane hidden">
+            <div class="code-toolbar">
+              <span class="code-title">Lịch sử các lần test trong phiên</span>
+              <button type="button" id="btn-clear-history" class="btn btn-ghost btn-xs danger-text">Xóa lịch sử</button>
+            </div>
+            <div id="history-list" class="history-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <!-- Frontend MVC Entry Point -->
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
