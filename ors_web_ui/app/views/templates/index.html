@@ -294,23 +294,8 @@
       <section class="map-stage">
         <div id="leaflet-map" class="leaflet-map"></div>
 
-        <!-- Floating Top-Left Map Controls & Place Search -->
-        <div class="map-overlay map-overlay-top-left">
-          <div class="map-toolbar">
-            <label class="toolbar-item" title="Click map to add points" data-i18n-title="title.mapClickAdd">
-              <input type="checkbox" id="chk-map-click-add" checked />
-              <span><i class="fa-solid fa-arrow-pointer"></i> <span data-i18n="map.clickAdd">Click map to add points</span></span>
-            </label>
-            <div class="toolbar-divider"></div>
-            <select id="map-baselayer" class="select-xs" title="Select basemap" data-i18n-title="title.basemap">
-              <option value="osm">OpenStreetMap</option>
-              <option value="carto-light">Carto Positron</option>
-              <option value="carto-dark">Carto Dark</option>
-              <option value="esri-sat" selected>Esri Satellite</option>
-            </select>
-            <button type="button" id="btn-fit-bounds" class="btn btn-ghost btn-xs" title="Fit all markers and results" data-i18n-title="title.fitBounds"><i class="fa-solid fa-expand"></i> <span data-i18n="btn.fit">Fit</span></button>
-          </div>
-
+        <!-- Floating Top Bar: Place Search (Left) + Map Controls (Right) -->
+        <div class="map-top-bar">
           <div class="map-search-wrap" id="map-search-wrap">
             <div class="map-search-box">
               <i class="fa-solid fa-magnifying-glass search-icon"></i>
@@ -325,11 +310,26 @@
               <button type="button" id="btn-map-search-clear" class="btn btn-ghost btn-xs hidden" title="Clear search" data-i18n-title="search.clear">
                 <i class="fa-solid fa-xmark"></i>
               </button>
-              <button type="button" id="btn-map-search" class="btn btn-primary btn-xs" title="Search" data-i18n-title="search.btn">
+              <button type="button" id="btn-map-search" class="btn btn-primary btn-xs search-submit-btn" title="Search" data-i18n-title="search.btn">
                 <i class="fa-solid fa-arrow-right"></i>
               </button>
             </div>
             <div id="map-search-results" class="map-search-results hidden"></div>
+          </div>
+
+          <div class="map-toolbar">
+            <label class="toolbar-item toolbar-toggle" title="Click map to add points" data-i18n-title="title.mapClickAdd">
+              <input type="checkbox" id="chk-map-click-add" checked />
+              <span><i class="fa-solid fa-location-crosshairs"></i> <span data-i18n="map.clickAddShort">Click Add</span></span>
+            </label>
+            <div class="toolbar-divider"></div>
+            <select id="map-baselayer" class="select-xs" title="Select basemap" data-i18n-title="title.basemap">
+              <option value="osm">OpenStreetMap</option>
+              <option value="carto-light">Carto Positron</option>
+              <option value="carto-dark">Carto Dark</option>
+              <option value="esri-sat" selected>Esri Satellite</option>
+            </select>
+            <button type="button" id="btn-fit-bounds" class="btn btn-ghost btn-xs" title="Fit all markers and results" data-i18n-title="title.fitBounds"><i class="fa-solid fa-expand"></i></button>
           </div>
         </div>
 

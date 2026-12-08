@@ -85,6 +85,7 @@ export const TRANSLATIONS = {
     "raw.body": "JSON Payload (for POST)",
 
     "map.clickAdd": "Click map to add points",
+    "map.clickAddShort": "Click Add",
     "map.point": "Point",
     "map.route": "Route",
     "map.distance": "Distance",
@@ -236,6 +237,7 @@ export const TRANSLATIONS = {
     "raw.body": "JSON Payload (cho POST)",
 
     "map.clickAdd": "Click bản đồ để thêm điểm",
+    "map.clickAddShort": "Click thêm",
     "map.point": "Điểm",
     "map.route": "Tuyến",
     "map.distance": "Quãng đường",

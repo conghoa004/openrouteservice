@@ -41,7 +41,7 @@ export class MapView {
     this.onMapClickCallback = null;
     this.onMarkerDragCallback = null;
 
-    document.querySelectorAll(".map-overlay").forEach((el) => {
+    document.querySelectorAll(".map-overlay, .map-search-wrap, .map-toolbar").forEach((el) => {
       L.DomEvent.disableClickPropagation(el);
       L.DomEvent.disableScrollPropagation(el);
     });
