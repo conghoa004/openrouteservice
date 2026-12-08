@@ -5,7 +5,7 @@
 ors:
   endpoints:
     isochrones:
-      maximum_intervals: 3
+      maximum_intervals: 10
   engine:
     profile_default:
       build:
