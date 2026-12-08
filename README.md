@@ -1,8 +1,8 @@
-# OpenRouteService (ORS) — Vietnam Local Deployment
+# OpenRouteService (ORS) — Vietnam Local Deployment & Web UI
 
 **Language:** **English** | [Tiếng Việt](README.vi.md)
 
-A ready-to-use deployment of **openrouteservice v10.1.1** configured with OpenStreetMap data for Vietnam (`vietnam-latest.osm.pbf`). It supports two deployment options (**Docker Compose** and **native Linux without Docker**) and includes a Python API test suite (`test_ors.py`).
+A ready-to-use local deployment of **openrouteservice v10.1.1** configured with OpenStreetMap data for Vietnam (`vietnam-latest.osm.pbf`). It supports two deployment options (**Docker Compose** and **native Linux without Docker**), a CLI API test suite (`test_ors.py`), and **ORS Studio** (`ors_web_ui/`) — an MVC Web UI integrated with **Leaflet Map** for interactive API testing.
 
 ---
 
@@ -10,8 +10,8 @@ A ready-to-use deployment of **openrouteservice v10.1.1** configured with OpenSt
 
 ```text
 openrouteservice/
-├── docker-compose.yml                # ORS container configuration (v10.1.1, port 8080, JVM heap)
-├── test_ors.py                       # Python test script for 5 core ORS API v2 endpoints
+├── docker-compose.yml                # ORS container configuration (v10.1.1, port 8082, JVM heap)
+├── test_ors.py                       # Python CLI test script for 5 core ORS API v2 endpoints
 ├── .gitignore                        # Ignores map files, graphs, cache, logs, and build artifacts
 ├── README.md                         # Main documentation (English)
 ├── README.vi.md                      # Vietnamese documentation
@@ -26,11 +26,21 @@ openrouteservice/
 │   ├── elevation_cache/              # Cached SRTM elevation tiles (when elevation: true)
 │   └── logs/
 │       └── ors.log                   # ORS runtime logs
-└── ors-linux/                        # Native Ubuntu/Debian installation & management scripts
-    ├── install.sh                    # Installs Temurin JDK 25, clones/builds ORS v10.1.1, downloads map, starts ORS
-    ├── start.sh                      # Starts ORS JAR (auto-tunes Xmx by host RAM, port 8082)
-    ├── stop.sh                       # Gracefully stops ORS (SIGTERM -> SIGKILL) and cleans up ors.pid
-    └── uninstall.sh                  # Removes ORS source/build/data and purges Temurin JDK 25
+├── ors-linux/                        # Native Ubuntu/Debian installation & management scripts
+│   ├── install.sh                    # Installs Temurin JDK 25, clones/builds ORS v10.1.1, downloads map, starts ORS
+│   ├── start.sh                      # Starts ORS JAR (auto-tunes Xmx by host RAM, port 8082)
+│   ├── stop.sh                       # Gracefully stops ORS (SIGTERM -> SIGKILL) and cleans up ors.pid
+│   └── uninstall.sh                  # Removes ORS source/build/data and purges Temurin JDK 25
+└── ors_web_ui/                       # ORS Studio — MVC Web UI + Leaflet Map (port 8000)
+    ├── run.py                        # FastAPI/Uvicorn entry point
+    ├── README.md                     # Web UI architecture & quick start
+    └── app/
+        ├── config.py                 # Default ORS URL (http://127.0.0.1:8082/ors/v2) & UI port (8000)
+        ├── main.py                   # FastAPI application factory & static/router mounting
+        ├── models/                   # Pydantic request/response schemas
+        ├── services/                 # HTTP proxy client to ORS (avoids browser CORS)
+        ├── controllers/              # Web HTML controller & /api/* proxy endpoints
+        └── views/                    # Jinja2 HTML, CSS (Light/Dark), Frontend MVC JS + Leaflet
 ```
 
 ---
@@ -43,7 +53,9 @@ openrouteservice/
   - Docker defaults to `XMS: 2g` and `XMX: 4g` (with `elevation: false`). If you enable `elevation: true`, increase `XMX` to `6g` or higher.
   - Native Linux (`ors-linux/start.sh`) automatically sets `ORS_XMX` from total host RAM (`>= 16 GB` → `12g`, `>= 8 GB` → `RAM - 2g`, `< 8 GB` → `4g`).
 - **Disk space:** At least **3 GB** free (Docker) or **5+ GB** free (native Linux including source code, Maven cache, and build artifacts).
-- **Python 3** + `requests` (only required to run `test_ors.py`).
+- **Python 3.12+** (tested on 3.12.10):
+  - For `test_ors.py`: `requests`.
+  - For `ors_web_ui/`: `fastapi`, `uvicorn`, `jinja2`, `requests`, `pydantic`.
 
 ---
 
@@ -78,6 +90,7 @@ Current active configuration:
 ors:
   endpoints:
     isochrones:
+      maximum_locations: 10
       maximum_intervals: 3
   engine:
     profile_default:
@@ -96,25 +109,26 @@ Key settings:
 - `source_file`: Path to the `.osm.pbf` file inside the container (`/home/ors/files/...`).
 - `elevation: false`: Disables 3D SRTM elevation data to save heap memory when building car routing graphs. Set to `true` for cycling/pedestrian slope calculations (and raise `XMX` in `docker-compose.yml`).
 - `maximum_snapping_radius: 2000`: Allows snapping coordinates up to `2000 m` from the road network (matches `radiuses: [2000, 2000]` in `test_ors.py`).
+- `isochrones.maximum_locations: 10`: Allows up to 10 center locations per isochrones request (ORS default is `2`).
 - `isochrones.maximum_intervals: 3`: Allows up to 3 range intervals per isochrones request (ORS default is `1`).
 - `profiles.driving-car.enabled: true`: Enables the `driving-car` profile.
 
-> See the commented reference section in `ors-docker/config/ors-config.yml` or `ors-docker/config/example-ors-config.yml` for additional profiles (`driving-hgv`, `cycling-regular`, `cycling-electric`, `foot-walking`, `wheelchair`, etc.).
+> *Important:* ORS reads `ors-config.yml` only on startup. Whenever you edit `ors-docker/config/ors-config.yml`, restart the container (`docker compose restart ors-app`) for changes to take effect.
 > *Note:* ORS v10.1.1 does not include a built-in `motorcycle` profile.
 
 ### Step 4: Review `docker-compose.yml`
 
-Key settings under `services.ors-app.environment`:
+Key settings under `services.ors-app`:
 
 - `image: openrouteservice/openrouteservice:v10.1.1`
-- `ports: "8080:8082"` (exposes the ORS API on host port `8080`)
+- `ports: "8082:8082"` (exposes the ORS API on host port `8082`) and `"9001:9001"` (monitoring)
 - `ORS_CONFIG_LOCATION: /home/ors/config/ors-config.yml`
 - `XMS: 2g` / `XMX: 4g`: Initial and maximum JVM heap size.
 - `REBUILD_GRAPHS`:
   - `False`: Builds the graph only on first startup when `ors-docker/graphs/` is empty; subsequent restarts reload the existing graph quickly.
   - `True`: Deletes `ors-docker/graphs/*` and rebuilds from scratch on every container start (~10 minutes for Vietnam). **Only set to `True` when changing the `.osm.pbf` file or `build` settings**, then switch back to `False`.
 
-### Step 5: Start and stop the container
+### Step 5: Start, restart, and stop the container
 
 Start in detached mode:
 
@@ -128,7 +142,13 @@ Follow graph build and startup logs:
 docker compose logs -f ors-app
 ```
 
-You can also inspect `ors-docker/logs/ors.log` directly. Building the Vietnam graph on the first run takes roughly **10–12 minutes**. Once the logs print the profile memory summary and `/health` returns `ready`, the API is ready to serve requests.
+You can also inspect `ors-docker/logs/ors.log` directly. Building the Vietnam graph on the first run takes roughly **10–12 minutes**. Once `/health` returns `ready`, the API is ready to serve requests on port `8082`.
+
+Restart after changing `ors-config.yml`:
+
+```bash
+docker compose restart ors-app
+```
 
 Stop the container:
 
@@ -140,7 +160,7 @@ docker compose down
 
 ## 4. Option 2: Native Linux Installation (`ors-linux/`)
 
-Use this option to run ORS directly on an **Ubuntu / Debian** host without Docker. The scripts in `ors-linux/` install **Temurin Java 25**, clone `openrouteservice v10.1.1`, build `ors-api/target/ors.jar`, download the Vietnam map, and generate a default config.
+Use this option to run ORS directly on an **Ubuntu / Debian** host without Docker. The scripts in `ors-linux/` install **Temurin Java 25**, clone `openrouteservice v10.1.1`, build `ors-api/target/ors.jar`, download the Vietnam map, and generate a default config (`port: 8082`, `isochrones.maximum_locations: 10`, `maximum_intervals: 3`).
 
 ### Step 1: Make scripts executable and run the installer
 
@@ -148,13 +168,6 @@ Use this option to run ORS directly on an **Ubuntu / Debian** host without Docke
 chmod +x ors-linux/*.sh
 sudo bash ors-linux/install.sh
 ```
-
-`install.sh` performs 5 steps automatically:
-1. Installs base packages (`git`, `curl`, `wget`, `unzip`, `ca-certificates`, `gnupg`).
-2. Installs **Temurin JDK 25** from the Adoptium apt repository.
-3. Clones `GIScience/openrouteservice` tag `v10.1.1` into `ors-linux/` and builds `./mvnw clean package -DskipTests`.
-4. Creates `files/`, `graphs/`, `logs/`, and `elevation_cache/`, downloads `vietnam-latest.osm.pbf`, and writes `ors-linux/ors-config.yml` (port `8082`, context path `/ors`, `driving-car` enabled, log file `ors-linux/logs/ors.log`) if one does not already exist.
-5. Hands off to `ors-linux/start.sh` to start the service.
 
 > *Note:* `start.sh` runs in the foreground. To run it in the background on a server, use `nohup` or a `systemd` unit:
 > ```bash
@@ -182,7 +195,35 @@ sudo bash ors-linux/install.sh
 
 ---
 
-## 5. Testing the API with `test_ors.py`
+## 5. Testing with ORS Studio Web UI (`ors_web_ui/`)
+
+**ORS Studio** is a modern **MVC** web application built with **FastAPI + Jinja2** (backend) and **ES Modules + Leaflet + Google Fonts + Font Awesome 6** (frontend) to test ORS APIs visually on a map.
+
+### Run the Web UI
+
+```powershell
+cd ors_web_ui
+python run.py
+```
+
+Open in your browser: **<http://127.0.0.1:8000>**
+
+### Key Features
+
+- **Interactive Leaflet Map:** Click on the map to add waypoints, drag markers to adjust coordinates, read live `[lng, lat]` coordinates, switch basemaps (**Esri Satellite** default, OpenStreetMap, Carto Positron, Carto Dark).
+- **5 API Modes:**
+  - **Directions** (`POST /directions/{profile}` & `/geojson`): Route line rendering (supports both GeoJSON and Polyline5 JSON), alternative routes, distance/duration KPIs, and clickable turn-by-turn instructions.
+  - **Matrix** (`POST /matrix/{profile}`): Distance & duration matrix tables + map connection lines.
+  - **Isochrones** (`POST /isochrones/{profile}`): Multi-center reachability polygons with interval color legend and area (`km²`).
+  - **Snap** (`POST /snap/{profile}`): Snaps arbitrary coordinates onto the nearest road segment and displays snap distance (`m`).
+  - **Health & Raw** (`GET /health`, `GET /status`, custom `GET`/`POST`): Test any ORS endpoint or custom JSON payload (e.g., `avoid_polygons`, `avoid_features`, `round_trip`, `/export`).
+- **Developer & UX Tools:** Editable Request JSON (edit & re-run), auto-generated `cURL` commands, Response JSON inspector, session request history, 5 Vietnam presets (Ho Chi Minh City & Hanoi), **Light / Dark** theme toggle, and **EN / VI** language switcher (defaults to English).
+
+> *Note on ORS scope:* Standalone `ors-app` v10.1.1 provides `directions`, `matrix`, `isochrones`, `snap`, `export`, `health`, and `status`. Separate microservices such as Geocoding (Pelias), POIs, and VROOM Optimization are not part of the `ors-app` container.
+
+---
+
+## 6. Testing the API via CLI (`test_ors.py`)
 
 Install the dependency (if not already installed):
 
@@ -190,13 +231,11 @@ Install the dependency (if not already installed):
 pip install requests
 ```
 
-Run the test script:
+Run the test script (targets `http://127.0.0.1:8082/ors/v2`):
 
 ```bash
 python test_ors.py
 ```
-
-> *Port note:* `test_ors.py` targets `http://127.0.0.1:8080/ors/v2` (Docker). If you use **Option 2 (`ors-linux/`)**, ORS listens on port **`8082`** by default (`http://127.0.0.1:8082/ors/v2`) — either update `BASE_URL` in `test_ors.py` or set `server.port: 8080` in `ors-linux/ors-config.yml`.
 
 The script sends 5 requests using sample coordinates in Ho Chi Minh City (`[lon, lat]`):
 
@@ -210,22 +249,26 @@ The script sends 5 requests using sample coordinates in Ho Chi Minh City (`[lon,
 
 ---
 
-## 6. Main Endpoints
+## 7. Main Endpoints
 
-Once running (replace `8080` with `8082` for native Linux):
+Once ORS is running on port `8082`:
 
-- Health check: `http://localhost:8080/ors/v2/health`
-- Engine status: `http://localhost:8080/ors/v2/status`
-- Directions: `http://localhost:8080/ors/v2/directions/{profile}`
-- Isochrones: `http://localhost:8080/ors/v2/isochrones/{profile}`
-- Matrix: `http://localhost:8080/ors/v2/matrix/{profile}`
-- Snap: `http://localhost:8080/ors/v2/snap/{profile}`
-- Export: `http://localhost:8080/ors/v2/export/{profile}`
-- Swagger UI: `http://localhost:8080/ors/swagger-ui`
+- Health check: `http://localhost:8082/ors/v2/health`
+- Engine status: `http://localhost:8082/ors/v2/status`
+- Directions: `http://localhost:8082/ors/v2/directions/{profile}`
+- Isochrones: `http://localhost:8082/ors/v2/isochrones/{profile}`
+- Matrix: `http://localhost:8082/ors/v2/matrix/{profile}`
+- Snap: `http://localhost:8082/ors/v2/snap/{profile}`
+- Export: `http://localhost:8082/ors/v2/export/{profile}`
+- Swagger UI: `http://localhost:8082/ors/swagger-ui`
 
 ---
 
-## 7. Troubleshooting
+## 8. Troubleshooting
+
+### `Parameter 'locations=N' is out of range. Maximum possible value is 2.`
+- **Cause:** `ors.endpoints.isochrones.maximum_locations` defaults to `2` in ORS, or `ors-config.yml` was edited without restarting ORS.
+- **Fix:** Set `maximum_locations: 10` (or higher) in `ors-docker/config/ors-config.yml` (or `ors-linux/ors-config.yml`) and restart ORS (`docker compose restart ors-app`).
 
 ### `java.lang.OutOfMemoryError: Java heap space`
 - **Cause:** `XMX` is too small for the PBF size (especially when `elevation: true` or multiple profiles are enabled).
@@ -234,9 +277,9 @@ Once running (replace `8080` with `8082` for native Linux):
   2. Delete the incomplete graph directory (e.g., `ors-docker/graphs/driving-car` containing `gh.lock`) or temporarily set `REBUILD_GRAPHS: True` for the next startup.
   3. Recreate the container: `docker compose up -d --force-recreate`.
 
-### `test_ors.py` fails with `Connection refused` or `Timeout`
+### `Connection refused` or `Timeout` when running `test_ors.py` or `ors_web_ui`
 - Verify the container is running with `docker ps`.
-- If the container just started and is still building the Vietnam graph, port `8080` will not serve routing requests until graph building finishes; monitor `ors-docker/logs/ors.log`.
+- If the container just started and is still building the Vietnam graph, port `8082` will not serve routing requests until graph building finishes; monitor `ors-docker/logs/ors.log`.
 
 ### `example-heidelberg.test.pbf` reappears in `ors-docker/files/`
 - This is default behavior in the `openrouteservice` Docker image `/entrypoint.sh`: on startup, if the sample file is missing, it copies it from inside the image into `/home/ors/files/`.
