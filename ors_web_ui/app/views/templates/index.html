@@ -294,7 +294,7 @@
       <section class="map-stage">
         <div id="leaflet-map" class="leaflet-map"></div>
 
-        <!-- Floating Top-Left Map Controls -->
+        <!-- Floating Top-Left Map Controls & Place Search -->
         <div class="map-overlay map-overlay-top-left">
           <div class="map-toolbar">
             <label class="toolbar-item" title="Click map to add points" data-i18n-title="title.mapClickAdd">
@@ -309,6 +309,27 @@
               <option value="esri-sat" selected>Esri Satellite</option>
             </select>
             <button type="button" id="btn-fit-bounds" class="btn btn-ghost btn-xs" title="Fit all markers and results" data-i18n-title="title.fitBounds"><i class="fa-solid fa-expand"></i> <span data-i18n="btn.fit">Fit</span></button>
+          </div>
+
+          <div class="map-search-wrap" id="map-search-wrap">
+            <div class="map-search-box">
+              <i class="fa-solid fa-magnifying-glass search-icon"></i>
+              <input
+                type="text"
+                id="map-search-input"
+                class="map-search-input"
+                placeholder="Search place or address..."
+                data-i18n-placeholder="search.placeholder"
+                autocomplete="off"
+              />
+              <button type="button" id="btn-map-search-clear" class="btn btn-ghost btn-xs hidden" title="Clear search" data-i18n-title="search.clear">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+              <button type="button" id="btn-map-search" class="btn btn-primary btn-xs" title="Search" data-i18n-title="search.btn">
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+            <div id="map-search-results" class="map-search-results hidden"></div>
           </div>
         </div>
 

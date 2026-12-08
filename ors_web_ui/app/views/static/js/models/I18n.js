@@ -144,6 +144,15 @@ export const TRANSLATIONS = {
     "toast.loadedPreset": "Loaded preset: {name}",
     "toast.badCoord": "Please enter valid format: lng, lat (e.g. 106.7009, 10.7769)",
     "toast.langChanged": "Language switched to English",
+
+    "search.placeholder": "Search place or address...",
+    "search.btn": "Search",
+    "search.clear": "Clear search",
+    "search.searching": "Searching...",
+    "search.empty": "No places found.",
+    "search.addWaypoint": "Add as waypoint",
+    "search.added": "Added point: {name}",
+    "search.error": "Place search failed: {err}",
   },
   vi: {
     "btn.check": "Kiểm tra",
@@ -286,6 +295,15 @@ export const TRANSLATIONS = {
     "toast.loadedPreset": "Đã tải kịch bản: {name}",
     "toast.badCoord": "Vui lòng nhập đúng định dạng: lng, lat (vd: 106.7009, 10.7769)",
     "toast.langChanged": "Đã chuyển ngôn ngữ sang Tiếng Việt",
+
+    "search.placeholder": "Tìm địa điểm hoặc địa chỉ...",
+    "search.btn": "Tìm kiếm",
+    "search.clear": "Xóa tìm kiếm",
+    "search.searching": "Đang tìm...",
+    "search.empty": "Không tìm thấy địa điểm nào.",
+    "search.addWaypoint": "Thêm làm điểm trên bản đồ",
+    "search.added": "Đã thêm điểm: {name}",
+    "search.error": "Tìm địa điểm thất bại: {err}",
   },
 };
 

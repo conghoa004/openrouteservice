@@ -91,3 +91,21 @@ class ApiTestResult(BaseModel):
     request_payload: Optional[Dict[str, Any]] = None
     response_data: Any = None
     error: Optional[str] = None
+
+
+class GeocodeResultItem(BaseModel):
+    """Single place search candidate returned by Nominatim geocoding."""
+
+    display_name: str
+    short_name: str
+    lng: float
+    lat: float
+    place_type: str = "place"
+
+
+class GeocodeResponse(BaseModel):
+    """Response envelope for place search requests."""
+
+    ok: bool
+    results: List[GeocodeResultItem] = Field(default_factory=list)
+    error: Optional[str] = None

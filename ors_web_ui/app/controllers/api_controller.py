@@ -7,11 +7,13 @@ from fastapi.concurrency import run_in_threadpool
 from app.models.ors_models import (
     ApiTestResult,
     DirectionsRequest,
+    GeocodeResponse,
     IsochronesRequest,
     MatrixRequest,
     RawProxyRequest,
     SnapRequest,
 )
+from app.services.geocode_service import geocode_service
 from app.services.ors_client import ors_client
 
 router = APIRouter(prefix="/api", tags=["ORS API Proxy"])
@@ -69,6 +71,15 @@ async def test_raw(req: RawProxyRequest) -> ApiTestResult:
         req.payload,
         req.base_url,
     )
+
+
+@router.get("/geocode", response_model=GeocodeResponse)
+async def search_places(
+    q: str = Query(..., min_length=2, description="Place name or address query"),
+    lang: str = Query(default="en", description="Preferred result language"),
+) -> GeocodeResponse:
+    """Search places via OpenStreetMap Nominatim."""
+    return await run_in_threadpool(geocode_service.search, q, lang)
 
 
 @router.get("/presets")

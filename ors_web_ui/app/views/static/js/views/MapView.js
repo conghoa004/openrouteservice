@@ -34,11 +34,17 @@ export class MapView {
     this.markersLayer = L.layerGroup().addTo(this.map);
     this.resultsLayer = L.layerGroup().addTo(this.map);
     this.highlightLayer = L.layerGroup().addTo(this.map);
+    this.searchLayer = L.layerGroup().addTo(this.map);
 
     this.legendEl = document.getElementById("map-legend");
     this.cursorCoordsEl = document.getElementById("cursor-coords");
     this.onMapClickCallback = null;
     this.onMarkerDragCallback = null;
+
+    document.querySelectorAll(".map-overlay").forEach((el) => {
+      L.DomEvent.disableClickPropagation(el);
+      L.DomEvent.disableScrollPropagation(el);
+    });
 
     this._bindMapEvents();
   }
@@ -323,6 +329,44 @@ export class MapView {
     }).addTo(this.highlightLayer);
     this.map.panTo([lat, lng], { animate: true });
     return ring;
+  }
+
+  focusSearchedPlace(place, lang = "en", onAddWaypoint = null) {
+    this.searchLayer.clearLayers();
+    this.map.flyTo([place.lat, place.lng], 16, { duration: 0.7 });
+
+    const marker = L.circleMarker([place.lat, place.lng], {
+      radius: 9,
+      color: "#ffffff",
+      weight: 2.5,
+      fillColor: "#0ea5e9",
+      fillOpacity: 0.95,
+    }).addTo(this.searchLayer);
+
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <strong>${place.short_name}</strong><br/>
+      <span style="font-size:11px;opacity:0.8">${place.display_name}</span><br/>
+      <code style="font-size:11px">[${place.lng}, ${place.lat}]</code>
+      <div style="margin-top:8px">
+        <button type="button" class="btn btn-primary btn-xs" id="popup-add-wp">
+          <i class="fa-solid fa-plus"></i> ${translate(lang, "search.addWaypoint")}
+        </button>
+      </div>
+    `;
+    const btn = wrap.querySelector("#popup-add-wp");
+    if (btn && onAddWaypoint) {
+      btn.addEventListener("click", () => {
+        onAddWaypoint(place);
+        marker.closePopup();
+        this.searchLayer.clearLayers();
+      });
+    }
+    marker.bindPopup(wrap).openPopup();
+  }
+
+  clearSearchMarker() {
+    this.searchLayer.clearLayers();
   }
 
   fitAll(points) {

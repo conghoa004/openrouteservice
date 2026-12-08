@@ -183,6 +183,111 @@ export class AppController {
 
     document.getElementById("btn-run-edited-json").addEventListener("click", () => this._runEditedRequestJson());
     document.getElementById("btn-clear-history").addEventListener("click", () => this.state.clearHistory());
+
+    // Place Search on Map
+    this._bindSearchEvents();
+  }
+
+  _bindSearchEvents() {
+    const input = document.getElementById("map-search-input");
+    const btnSearch = document.getElementById("btn-map-search");
+    const btnClear = document.getElementById("btn-map-search-clear");
+    const resultsEl = document.getElementById("map-search-results");
+    const wrapEl = document.getElementById("map-search-wrap");
+
+    input.addEventListener("input", () => {
+      btnClear.classList.toggle("hidden", input.value.trim().length === 0);
+    });
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        this._performPlaceSearch();
+      } else if (e.key === "Escape") {
+        resultsEl.classList.add("hidden");
+      }
+    });
+
+    btnSearch.addEventListener("click", () => this._performPlaceSearch());
+
+    btnClear.addEventListener("click", () => {
+      input.value = "";
+      btnClear.classList.add("hidden");
+      resultsEl.classList.add("hidden");
+      resultsEl.innerHTML = "";
+      this.mapView.clearSearchMarker();
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!wrapEl.contains(e.target)) {
+        resultsEl.classList.add("hidden");
+      }
+    });
+  }
+
+  async _performPlaceSearch() {
+    const input = document.getElementById("map-search-input");
+    const resultsEl = document.getElementById("map-search-results");
+    const query = input.value.trim();
+    if (query.length < 2) return;
+
+    resultsEl.classList.remove("hidden");
+    resultsEl.innerHTML = `<div class="search-empty"><i class="fa-solid fa-spinner fa-spin"></i> ${this.t("search.searching")}</div>`;
+
+    try {
+      const data = await this.api.searchPlaces(query, this.state.lang);
+      if (!data.ok) {
+        resultsEl.innerHTML = `<div class="search-empty danger-text">${this.t("search.error", { err: data.error || "Error" })}</div>`;
+        return;
+      }
+
+      const items = data.results || [];
+      if (items.length === 0) {
+        resultsEl.innerHTML = `<div class="search-empty">${this.t("search.empty")}</div>`;
+        return;
+      }
+
+      resultsEl.innerHTML = "";
+      items.forEach((place) => {
+        const row = document.createElement("div");
+        row.className = "search-result-item";
+        row.innerHTML = `
+          <div class="search-result-main">
+            <div class="search-result-title"></div>
+            <div class="search-result-sub"></div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-xs" title="${this.t("search.addWaypoint")}">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        `;
+        row.querySelector(".search-result-title").textContent = place.short_name;
+        row.querySelector(".search-result-sub").textContent = place.display_name;
+
+        const addWaypoint = (p) => {
+          if (this.state.activeTab === "raw") {
+            this.state.setActiveTab("directions");
+          }
+          this.state.addPoint(p.lng, p.lat, p.short_name);
+          this.mapView.fitAll(this.state.points);
+          this._toast(this.t("search.added", { name: p.short_name }), "success");
+        };
+
+        row.querySelector(".search-result-main").addEventListener("click", () => {
+          resultsEl.classList.add("hidden");
+          this.mapView.focusSearchedPlace(place, this.state.lang, addWaypoint);
+        });
+
+        row.querySelector("button").addEventListener("click", (e) => {
+          e.stopPropagation();
+          resultsEl.classList.add("hidden");
+          addWaypoint(place);
+        });
+
+        resultsEl.appendChild(row);
+      });
+    } catch (err) {
+      resultsEl.innerHTML = `<div class="search-empty danger-text">${this.t("search.error", { err: err.message })}</div>`;
+    }
   }
 
   _applyLanguage(lang, rerenderDynamic = true) {

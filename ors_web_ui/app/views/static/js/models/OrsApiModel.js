@@ -9,6 +9,12 @@ export class OrsApiModel {
     return res.json();
   }
 
+  async searchPlaces(query, lang = "en") {
+    const params = new URLSearchParams({ q: query, lang });
+    const res = await fetch(`/api/geocode?${params.toString()}`);
+    return res.json();
+  }
+
   async checkHealth(baseUrl) {
     const params = new URLSearchParams({ base_url: baseUrl });
     const res = await fetch(`/api/health?${params.toString()}`);
