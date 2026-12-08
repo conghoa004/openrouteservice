@@ -1,52 +1,55 @@
 # OpenRouteService (ORS) — Vietnam Local Deployment
 
-Dự án triển khai hệ thống định tuyến **openrouteservice v10.1.1** với dữ liệu bản đồ OpenStreetMap Việt Nam (`vietnam-latest.osm.pbf`), hỗ trợ 2 phương thức triển khai (**Docker Compose** và **Linux native không qua Docker**), kèm script kiểm thử API Python (`test_ors.py`).
+**Language:** **English** | [Tiếng Việt](README.vi.md)
+
+A ready-to-use deployment of **openrouteservice v10.1.1** configured with OpenStreetMap data for Vietnam (`vietnam-latest.osm.pbf`). It supports two deployment options (**Docker Compose** and **native Linux without Docker**) and includes a Python API test suite (`test_ors.py`).
 
 ---
 
-## 1. Cấu trúc thư mục
+## 1. Project Structure
 
 ```text
 openrouteservice/
-├── docker-compose.yml                # Cấu hình container ORS (v10.1.1, port 8080, JVM RAM)
-├── test_ors.py                       # Script kiểm thử 5 endpoint chính của ORS API v2
-├── .gitignore                        # Bỏ qua dữ liệu map, graph, cache, log và artifact build
-├── README.md                         # Tài liệu hướng dẫn dự án
-├── ors-docker/                       # Thư mục mount vào /home/ors trong Docker container
+├── docker-compose.yml                # ORS container configuration (v10.1.1, port 8080, JVM heap)
+├── test_ors.py                       # Python test script for 5 core ORS API v2 endpoints
+├── .gitignore                        # Ignores map files, graphs, cache, logs, and build artifacts
+├── README.md                         # Main documentation (English)
+├── README.vi.md                      # Vietnamese documentation
+├── ors-docker/                       # Bind-mounted to /home/ors inside the Docker container
 │   ├── config/
-│   │   ├── ors-config.yml            # File cấu hình chính đang sử dụng (Docker)
-│   │   ├── example-ors-config.yml    # File cấu hình tham khảo đầy đủ (YAML)
-│   │   └── example-ors-config.env    # File cấu hình tham khảo (ENV)
+│   │   ├── ors-config.yml            # Active ORS configuration file (Docker)
+│   │   ├── example-ors-config.yml    # Full reference configuration (YAML)
+│   │   └── example-ors-config.env    # Full reference configuration (ENV)
 │   ├── files/
-│   │   └── vietnam-latest.osm.pbf    # Dữ liệu bản đồ Việt Nam (~335 MB)
-│   ├── graphs/                       # Dữ liệu routing graph được build từ file PBF
-│   ├── elevation_cache/              # Cache dữ liệu độ cao SRTM (khi bật elevation: true)
+│   │   └── vietnam-latest.osm.pbf    # Vietnam OSM extract (~335 MB)
+│   ├── graphs/                       # Routing graphs built from the PBF file
+│   ├── elevation_cache/              # Cached SRTM elevation tiles (when elevation: true)
 │   └── logs/
-│       └── ors.log                   # Log vận hành của ứng dụng ORS
-└── ors-linux/                        # Bộ script cài đặt & vận hành trực tiếp trên Ubuntu/Debian
-    ├── install.sh                    # Cài Temurin JDK 25, clone & build ORS v10.1.1, tải map, chạy service
-    ├── start.sh                      # Khởi chạy ORS JAR (tự tính Xmx theo RAM máy, port 8082)
-    ├── stop.sh                       # Dừng tiến trình ORS (SIGTERM -> SIGKILL) và dọn ors.pid
-    └── uninstall.sh                  # Gỡ cài đặt ORS, dữ liệu đã build và Temurin JDK 25
+│       └── ors.log                   # ORS runtime logs
+└── ors-linux/                        # Native Ubuntu/Debian installation & management scripts
+    ├── install.sh                    # Installs Temurin JDK 25, clones/builds ORS v10.1.1, downloads map, starts ORS
+    ├── start.sh                      # Starts ORS JAR (auto-tunes Xmx by host RAM, port 8082)
+    ├── stop.sh                       # Gracefully stops ORS (SIGTERM -> SIGKILL) and cleans up ors.pid
+    └── uninstall.sh                  # Removes ORS source/build/data and purges Temurin JDK 25
 ```
 
 ---
 
-## 2. Yêu cầu hệ thống
+## 2. System Requirements
 
-- **Triển khai bằng Docker:** Docker Desktop (hoặc Docker Engine + Docker Compose v2).
-- **Triển khai trực tiếp trên Linux (không Docker):** Ubuntu / Debian (`apt-get`, quyền `root`/`sudo`, kết nối mạng để tải JDK 25, mã nguồn ORS và bản đồ).
-- **RAM:** Tối thiểu **4 GB** khả dụng (khuyến nghị **8 GB – 16 GB RAM**).
-  - Docker mặc định cấu hình `XMS: 2g`, `XMX: 4g` (khi tắt `elevation`). Nếu bật `elevation: true`, cần tăng `XMX` lên `6g` trở lên.
-  - Linux native (`ors-linux/start.sh`) tự điều chỉnh `ORS_XMX` theo tổng RAM máy (`>= 16 GB` → `12g`, `>= 8 GB` → `RAM - 2g`, `< 8 GB` → `4g`).
-- **Ổ cứng trống:** Tối thiểu **3 GB** (Docker) hoặc **5+ GB** (Linux native gồm mã nguồn, Maven cache và file build).
-- **Python 3** + thư viện `requests` (chỉ cần khi chạy script kiểm thử `test_ors.py`).
+- **Docker deployment:** Docker Desktop (or Docker Engine + Docker Compose v2).
+- **Native Linux deployment (no Docker):** Ubuntu / Debian (`apt-get`, `root`/`sudo` privileges, internet access to fetch JDK 25, ORS source, and map data).
+- **RAM:** Minimum **4 GB** available (**8 GB – 16 GB** host RAM recommended).
+  - Docker defaults to `XMS: 2g` and `XMX: 4g` (with `elevation: false`). If you enable `elevation: true`, increase `XMX` to `6g` or higher.
+  - Native Linux (`ors-linux/start.sh`) automatically sets `ORS_XMX` from total host RAM (`>= 16 GB` → `12g`, `>= 8 GB` → `RAM - 2g`, `< 8 GB` → `4g`).
+- **Disk space:** At least **3 GB** free (Docker) or **5+ GB** free (native Linux including source code, Maven cache, and build artifacts).
+- **Python 3** + `requests` (only required to run `test_ors.py`).
 
 ---
 
-## 3. Cách 1: Triển khai bằng Docker Compose (`ors-docker/`)
+## 3. Option 1: Docker Compose Deployment (`ors-docker/`)
 
-### Bước 1: Chuẩn bị thư mục dữ liệu (nếu chưa có)
+### Step 1: Create data directories (if missing)
 
 **Windows (PowerShell):**
 
@@ -60,16 +63,16 @@ New-Item -ItemType Directory -Force -Path "ors-docker/config", "ors-docker/eleva
 mkdir -p ors-docker/config ors-docker/elevation_cache ors-docker/files ors-docker/graphs ors-docker/logs
 ```
 
-### Bước 2: Tải dữ liệu bản đồ Việt Nam
+### Step 2: Download the Vietnam OSM extract
 
-1. Tải file `vietnam-latest.osm.pbf` từ Geofabrik:
+1. Download `vietnam-latest.osm.pbf` from Geofabrik:
    - <https://download.geofabrik.de/asia/vietnam.html>
-2. Đặt file vào thư mục:
+2. Place the file at:
    - `ors-docker/files/vietnam-latest.osm.pbf`
 
-### Bước 3: Kiểm tra cấu hình ORS (`ors-docker/config/ors-config.yml`)
+### Step 3: Review ORS configuration (`ors-docker/config/ors-config.yml`)
 
-Cấu hình hiện tại của dự án:
+Current active configuration:
 
 ```yaml
 ors:
@@ -88,46 +91,46 @@ ors:
         enabled: true
 ```
 
-Ý nghĩa các thông số chính:
+Key settings:
 
-- `source_file`: Đường dẫn file `.osm.pbf` bên trong container (`/home/ors/files/...`).
-- `elevation: false`: Tắt dữ liệu độ cao 3D (SRTM) để giảm RAM tiêu thụ khi build graph cho ô tô. Đổi thành `true` nếu dùng cho xe đạp/đi bộ cần tính độ dốc (nhớ tăng `XMX` trong `docker-compose.yml`).
-- `maximum_snapping_radius: 2000`: Cho phép tìm điểm đường gần nhất trong bán kính tối đa `2000 m` (phù hợp với payload `radiuses: [2000, 2000]` trong `test_ors.py`).
-- `isochrones.maximum_intervals: 3`: Cho phép trả về tối đa 3 vùng thời gian/khoảng cách trong 1 request isochrones (mặc định của ORS là `1`).
-- `profiles.driving-car.enabled: true`: Kích hoạt profile ô tô (`driving-car`).
+- `source_file`: Path to the `.osm.pbf` file inside the container (`/home/ors/files/...`).
+- `elevation: false`: Disables 3D SRTM elevation data to save heap memory when building car routing graphs. Set to `true` for cycling/pedestrian slope calculations (and raise `XMX` in `docker-compose.yml`).
+- `maximum_snapping_radius: 2000`: Allows snapping coordinates up to `2000 m` from the road network (matches `radiuses: [2000, 2000]` in `test_ors.py`).
+- `isochrones.maximum_intervals: 3`: Allows up to 3 range intervals per isochrones request (ORS default is `1`).
+- `profiles.driving-car.enabled: true`: Enables the `driving-car` profile.
 
-> Tham khảo danh sách đầy đủ các tham số và profile khác (`driving-hgv`, `cycling-regular`, `cycling-electric`, `foot-walking`, `wheelchair`, ...) trong phần chú thích ở nửa dưới file `ors-docker/config/ors-config.yml` hoặc `ors-docker/config/example-ors-config.yml`.
-> *Lưu ý:* ORS v10.1.1 không có profile tích hợp riêng cho xe máy (`motorcycle`).
+> See the commented reference section in `ors-docker/config/ors-config.yml` or `ors-docker/config/example-ors-config.yml` for additional profiles (`driving-hgv`, `cycling-regular`, `cycling-electric`, `foot-walking`, `wheelchair`, etc.).
+> *Note:* ORS v10.1.1 does not include a built-in `motorcycle` profile.
 
-### Bước 4: Kiểm tra cấu hình `docker-compose.yml`
+### Step 4: Review `docker-compose.yml`
 
-Các biến môi trường quan trọng trong `services.ors-app.environment`:
+Key settings under `services.ors-app.environment`:
 
 - `image: openrouteservice/openrouteservice:v10.1.1`
-- `ports: "8080:8082"` (API lắng nghe ở cổng `8080` trên máy host)
+- `ports: "8080:8082"` (exposes the ORS API on host port `8080`)
 - `ORS_CONFIG_LOCATION: /home/ors/config/ors-config.yml`
-- `XMS: 2g` / `XMX: 4g`: Bộ nhớ Java heap khởi tạo và tối đa.
+- `XMS: 2g` / `XMX: 4g`: Initial and maximum JVM heap size.
 - `REBUILD_GRAPHS`:
-  - `False`: Chỉ build graph lần đầu khi chưa có dữ liệu trong `ors-docker/graphs/`; các lần restart sau sẽ nạp lại graph rất nhanh.
-  - `True`: Xóa toàn bộ `ors-docker/graphs/*` và build lại từ đầu mỗi lần container khởi động (~10 phút với bản đồ Việt Nam). **Chỉ nên bật `True` khi đổi file `.osm.pbf` hoặc sửa cấu hình `build`**, sau đó đổi lại thành `False`.
+  - `False`: Builds the graph only on first startup when `ors-docker/graphs/` is empty; subsequent restarts reload the existing graph quickly.
+  - `True`: Deletes `ors-docker/graphs/*` and rebuilds from scratch on every container start (~10 minutes for Vietnam). **Only set to `True` when changing the `.osm.pbf` file or `build` settings**, then switch back to `False`.
 
-### Bước 5: Khởi chạy container
+### Step 5: Start and stop the container
 
-Chạy ở chế độ nền:
+Start in detached mode:
 
 ```bash
 docker compose up -d
 ```
 
-Theo dõi tiến trình build graph và khởi động:
+Follow graph build and startup logs:
 
 ```bash
 docker compose logs -f ors-app
 ```
 
-Hoặc xem trực tiếp file log tại `ors-docker/logs/ors.log`. Lần đầu dựng graph Việt Nam mất khoảng **10–12 phút**. Khi log hiển thị thống kê bộ nhớ profile và `health` trả về `ready` là hệ thống đã sẵn sàng.
+You can also inspect `ors-docker/logs/ors.log` directly. Building the Vietnam graph on the first run takes roughly **10–12 minutes**. Once the logs print the profile memory summary and `/health` returns `ready`, the API is ready to serve requests.
 
-Dừng container:
+Stop the container:
 
 ```bash
 docker compose down
@@ -135,81 +138,81 @@ docker compose down
 
 ---
 
-## 4. Cách 2: Cài đặt trực tiếp trên Linux (`ors-linux/`)
+## 4. Option 2: Native Linux Installation (`ors-linux/`)
 
-Phù hợp khi triển khai trực tiếp trên máy chủ **Ubuntu / Debian** (không dùng Docker). Bộ script trong `ors-linux/` sẽ tự động cài **Temurin Java 25**, clone mã nguồn `openrouteservice v10.1.1`, build file `ors-api/target/ors.jar`, tải bản đồ Việt Nam và tạo cấu hình mặc định.
+Use this option to run ORS directly on an **Ubuntu / Debian** host without Docker. The scripts in `ors-linux/` install **Temurin Java 25**, clone `openrouteservice v10.1.1`, build `ors-api/target/ors.jar`, download the Vietnam map, and generate a default config.
 
-### Bước 1: Cấp quyền thực thi (nếu cần) và chạy cài đặt
+### Step 1: Make scripts executable and run the installer
 
 ```bash
 chmod +x ors-linux/*.sh
 sudo bash ors-linux/install.sh
 ```
 
-Quá trình `install.sh` thực hiện tự động 5 bước:
-1. Cài các gói phụ thuộc (`git`, `curl`, `wget`, `unzip`, `ca-certificates`, `gnupg`).
-2. Cài đặt **Temurin JDK 25** từ Adoptium apt repository.
-3. Clone mã nguồn `GIScience/openrouteservice` nhánh `v10.1.1` vào ngay trong `ors-linux/` và build `./mvnw clean package -DskipTests`.
-4. Tạo các thư mục `files/`, `graphs/`, `logs/`, `elevation_cache/`, tải `vietnam-latest.osm.pbf` và sinh file `ors-linux/ors-config.yml` (cổng `8082`, context-path `/ors`, bật `driving-car`, log tại `ors-linux/logs/ors.log`) nếu chưa tồn tại.
-5. Tự động gọi `ors-linux/start.sh` để khởi chạy ORS.
+`install.sh` performs 5 steps automatically:
+1. Installs base packages (`git`, `curl`, `wget`, `unzip`, `ca-certificates`, `gnupg`).
+2. Installs **Temurin JDK 25** from the Adoptium apt repository.
+3. Clones `GIScience/openrouteservice` tag `v10.1.1` into `ors-linux/` and builds `./mvnw clean package -DskipTests`.
+4. Creates `files/`, `graphs/`, `logs/`, and `elevation_cache/`, downloads `vietnam-latest.osm.pbf`, and writes `ors-linux/ors-config.yml` (port `8082`, context path `/ors`, `driving-car` enabled, log file `ors-linux/logs/ors.log`) if one does not already exist.
+5. Hands off to `ors-linux/start.sh` to start the service.
 
-> *Lưu ý:* `start.sh` chạy ở foreground (chiếm terminal hiện tại). Nếu muốn chạy nền trên server, có thể dừng lại rồi chạy qua `nohup` hoặc `systemd`:
+> *Note:* `start.sh` runs in the foreground. To run it in the background on a server, use `nohup` or a `systemd` unit:
 > ```bash
 > nohup bash ors-linux/start.sh > ors-linux/logs/console.log 2>&1 &
 > ```
 
-### Bước 2: Khởi động, dừng và gỡ cài đặt
+### Step 2: Start, stop, and uninstall
 
-- **Khởi động lại sau khi đã cài:**
+- **Start ORS again after installation:**
   ```bash
   bash ors-linux/start.sh
   ```
-  Có thể ghi đè RAM JVM bằng biến môi trường trước khi chạy, ví dụ:
+  Override JVM heap settings via environment variables if needed:
   ```bash
   ORS_XMS=2g ORS_XMX=6g bash ors-linux/start.sh
   ```
-- **Dừng service:**
+- **Stop ORS:**
   ```bash
   bash ors-linux/stop.sh
   ```
-- **Gỡ cài đặt hoàn toàn** (dừng ORS, xóa toàn bộ mã nguồn/build/dữ liệu trong `ors-linux/` và giữ lại 4 file `.sh`, gỡ `temurin-25-jdk`):
+- **Uninstall completely** (stops ORS, removes cloned source/build/data in `ors-linux/` while preserving the 4 `.sh` scripts, and purges `temurin-25-jdk`):
   ```bash
   sudo bash ors-linux/uninstall.sh
   ```
 
 ---
 
-## 5. Kiểm thử API với `test_ors.py`
+## 5. Testing the API with `test_ors.py`
 
-Cài đặt thư viện cần thiết (nếu chưa có):
+Install the dependency (if not already installed):
 
 ```bash
 pip install requests
 ```
 
-Chạy script kiểm thử:
+Run the test script:
 
 ```bash
 python test_ors.py
 ```
 
-> *Lưu ý cổng kết nối:* `test_ors.py` mặc định gọi `http://127.0.0.1:8080/ors/v2` (khớp với Docker). Nếu bạn chạy bằng **Cách 2 (`ors-linux/`)**, ORS mặc định lắng nghe ở cổng **`8082`** (`http://127.0.0.1:8082/ors/v2`), hãy sửa `BASE_URL` trong `test_ors.py` hoặc chỉnh `server.port: 8080` trong `ors-linux/ors-config.yml`.
+> *Port note:* `test_ors.py` targets `http://127.0.0.1:8080/ors/v2` (Docker). If you use **Option 2 (`ors-linux/`)**, ORS listens on port **`8082`** by default (`http://127.0.0.1:8082/ors/v2`) — either update `BASE_URL` in `test_ors.py` or set `server.port: 8080` in `ors-linux/ors-config.yml`.
 
-Script gửi lần lượt 5 request tới `http://127.0.0.1:8080/ors/v2` (tọa độ mẫu tại TP.HCM `[lon, lat]`):
+The script sends 5 requests using sample coordinates in Ho Chi Minh City (`[lon, lat]`):
 
-| Test | Method & Endpoint | Mục đích |
+| Test | Method & Endpoint | Purpose |
 | :--- | :--- | :--- |
-| `HEALTH` | `GET /ors/v2/health` | Kiểm tra trạng thái sẵn sàng (`"status": "ready"`) |
-| `STATUS` | `GET /ors/v2/status` | Xem phiên bản engine, ngày dữ liệu OSM, profile đang bật |
-| `DIRECTIONS` | `POST /ors/v2/directions/driving-car` | Tìm đường đi ô tô giữa 2 điểm (`radiuses: [2000, 2000]`) |
-| `MATRIX` | `POST /ors/v2/matrix/driving-car` | Tính ma trận khoảng cách (`km`) và thời gian |
-| `ISOCHRONES` | `POST /ors/v2/isochrones/driving-car` | Vùng tiếp cận trong `300s`, `600s`, `900s` |
+| `HEALTH` | `GET /ors/v2/health` | Verifies service readiness (`"status": "ready"`) |
+| `STATUS` | `GET /ors/v2/status` | Displays engine version, OSM date, and enabled profiles |
+| `DIRECTIONS` | `POST /ors/v2/directions/driving-car` | Computes a car route between two points (`radiuses: [2000, 2000]`) |
+| `MATRIX` | `POST /ors/v2/matrix/driving-car` | Computes a distance (`km`) and duration matrix |
+| `ISOCHRONES` | `POST /ors/v2/isochrones/driving-car` | Computes `300s`, `600s`, and `900s` reachability polygons |
 
 ---
 
-## 6. Danh sách Endpoint chính
+## 6. Main Endpoints
 
-Sau khi hệ thống chạy thành công (thay `8080` bằng `8082` nếu dùng bản Linux native):
+Once running (replace `8080` with `8082` for native Linux):
 
 - Health check: `http://localhost:8080/ors/v2/health`
 - Engine status: `http://localhost:8080/ors/v2/status`
@@ -222,19 +225,19 @@ Sau khi hệ thống chạy thành công (thay `8080` bằng `8082` nếu dùng 
 
 ---
 
-## 7. Xử lý sự cố thường gặp
+## 7. Troubleshooting
 
-### Lỗi `java.lang.OutOfMemoryError: Java heap space`
-- **Nguyên nhân:** `XMX` quá thấp so với dung lượng file PBF (đặc biệt khi bật `elevation: true` hoặc nhiều profile).
-- **Cách khắc phục:**
-  1. Tăng `XMX` trong `docker-compose.yml` (ví dụ `6g` hoặc `8g`), hoặc đặt `elevation: false` trong `ors-docker/config/ors-config.yml`.
-  2. Xóa thư mục graph bị lỗi dở (ví dụ `ors-docker/graphs/driving-car` chứa file `gh.lock`) hoặc bật tạm `REBUILD_GRAPHS: True` cho lần chạy kế tiếp.
-  3. Chạy lại `docker compose up -d --force-recreate`.
+### `java.lang.OutOfMemoryError: Java heap space`
+- **Cause:** `XMX` is too small for the PBF size (especially when `elevation: true` or multiple profiles are enabled).
+- **Fix:**
+  1. Increase `XMX` in `docker-compose.yml` (e.g., `6g` or `8g`), or keep `elevation: false` in `ors-docker/config/ors-config.yml`.
+  2. Delete the incomplete graph directory (e.g., `ors-docker/graphs/driving-car` containing `gh.lock`) or temporarily set `REBUILD_GRAPHS: True` for the next startup.
+  3. Recreate the container: `docker compose up -d --force-recreate`.
 
-### `test_ors.py` báo lỗi kết nối (`Connection refused` / `Timeout`)
-- Kiểm tra container có đang chạy không bằng `docker ps`.
-- Nếu container vừa mới khởi động và đang build graph Việt Nam, cổng `8080` có thể chưa sẵn sàng nhận routing request; theo dõi `ors-docker/logs/ors.log` cho đến khi quá trình build hoàn tất.
+### `test_ors.py` fails with `Connection refused` or `Timeout`
+- Verify the container is running with `docker ps`.
+- If the container just started and is still building the Vietnam graph, port `8080` will not serve routing requests until graph building finishes; monitor `ors-docker/logs/ors.log`.
 
-### File `example-heidelberg.test.pbf` tự xuất hiện lại trong `ors-docker/files/`
-- Đây là hành vi mặc định trong `/entrypoint.sh` của Docker image `openrouteservice`: mỗi lần container khởi động, nếu thiếu file mẫu này, entrypoint sẽ tự copy từ image vào `/home/ors/files/`.
-- File này chỉ nặng ~2.4 MB và **không ảnh hưởng** đến việc ORS đọc `vietnam-latest.osm.pbf`.
+### `example-heidelberg.test.pbf` reappears in `ors-docker/files/`
+- This is default behavior in the `openrouteservice` Docker image `/entrypoint.sh`: on startup, if the sample file is missing, it copies it from inside the image into `/home/ors/files/`.
+- It is only ~2.4 MB and **does not affect** ORS loading `vietnam-latest.osm.pbf`.
