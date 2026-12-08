@@ -1,5 +1,9 @@
-# OpenRouteService generated data, map files, cache, and logs
+# OpenRouteService Docker generated data, map files, cache, and logs
 ors-docker/elevation_cache/
 ors-docker/files/
 ors-docker/graphs/
 ors-docker/logs/
+
+# OpenRouteService Linux native build & runtime artifacts (keep .sh scripts)
+ors-linux/*
+!ors-linux/*.sh
