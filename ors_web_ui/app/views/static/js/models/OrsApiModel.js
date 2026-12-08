@@ -5,7 +5,7 @@
 export class OrsApiModel {
   async fetchPresets() {
     const res = await fetch("/api/presets");
-    if (!res.ok) throw new Error("Không tải được danh sách preset.");
+    if (!res.ok) throw new Error("Failed to load sample presets.");
     return res.json();
   }
 

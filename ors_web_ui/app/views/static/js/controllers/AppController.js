@@ -1,3 +1,5 @@
+import { translate } from "../models/I18n.js";
+
 /**
  * AppController (Frontend Controller)
  * Coordinates AppState, OrsApiModel, MapView, SidebarView, and InspectorView.
@@ -9,10 +11,16 @@ export class AppController {
     this.mapView = mapView;
     this.sidebarView = sidebarView;
     this.inspectorView = inspectorView;
+    this.lastHealthResult = null;
+  }
+
+  t(key, vars = {}) {
+    return translate(this.state.lang, key, vars);
   }
 
   async init() {
     this._applyTheme(this.state.theme);
+    this._applyLanguage(this.state.lang, false);
     this._bindStateSubscribers();
     this._bindDomEvents();
     this._bindMapEvents();
@@ -24,9 +32,9 @@ export class AppController {
     try {
       const data = await this.api.fetchPresets();
       this.state.presets = data.presets || [];
-      this.sidebarView.renderPresets(this.state.presets);
+      this.sidebarView.renderPresets(this.state.presets, this.state.lang);
     } catch (err) {
-      this._toast("Không tải được preset mẫu.", "error");
+      this._toast(this.t("toast.presetErr"), "error");
     }
 
     this.checkServerHealth(false);
@@ -37,15 +45,23 @@ export class AppController {
       if (["init", "tab"].includes(reason)) {
         this.sidebarView.renderTabs(state.activeTab);
       }
-      if (["init", "tab", "points"].includes(reason)) {
+      if (["init", "tab", "points", "lang"].includes(reason)) {
         this.sidebarView.renderPoints(state.points, state.activeTab, {
           onChangePoint: (idx, lng, lat) => state.updatePoint(idx, lng, lat),
           onRemovePoint: (idx) => state.removePoint(idx),
+          lang: state.lang,
         });
-        this.mapView.renderMarkers(state.points, state.activeTab);
+        this.mapView.renderMarkers(state.points, state.activeTab, state.lang);
       }
-      if (["result", "history"].includes(reason)) {
-        this.inspectorView.renderHistory(state.history, (entry) => this._replayHistory(entry));
+      if (["result", "history", "lang"].includes(reason)) {
+        this.inspectorView.renderHistory(
+          state.history,
+          (entry) => this._replayHistory(entry),
+          state.lang
+        );
+      }
+      if (reason === "lang") {
+        this._applyLanguage(state.lang, true);
       }
     });
   }
@@ -54,8 +70,7 @@ export class AppController {
     this.mapView.onMapClick((lng, lat) => {
       if (!this.state.clickToAdd || this.state.activeTab === "raw") return;
       if (this.state.activeTab === "isochrones" && this.state.points.length >= 2) {
-        // Isochrones ORS config limits locations; replace latest if >=2
-        this.state.setPoints([{ lng, lat, label: "Tâm Isochrone" }]);
+        this.state.setPoints([{ lng, lat, label: "Isochrone Center" }]);
         return;
       }
       this.state.addPoint(lng, lat);
@@ -141,6 +156,16 @@ export class AppController {
       setTimeout(() => this.mapView.map.invalidateSize(), 150);
     });
 
+    // Language toggle (EN <-> VI)
+    document.getElementById("btn-lang-toggle").addEventListener("click", () => {
+      const nextLang = this.state.lang === "en" ? "vi" : "en";
+      this.state.setLang(nextLang);
+      const dirLangSelect = document.getElementById("dir-language");
+      if (dirLangSelect) dirLangSelect.value = nextLang;
+      this._toast(this.t("toast.langChanged"), "success");
+    });
+
+    // Theme toggle
     document.getElementById("btn-theme-toggle").addEventListener("click", () => {
       const next = this.state.theme === "light" ? "dark" : "light";
       this.state.theme = next;
@@ -151,32 +176,72 @@ export class AppController {
     document.getElementById("btn-copy-curl").addEventListener("click", () => {
       const text = this.inspectorView.curlPreviewEl.textContent;
       navigator.clipboard.writeText(text);
-      this._toast("Đã copy lệnh cURL!", "success");
+      this._toast(this.t("toast.copiedCurl"), "success");
     });
 
     document.getElementById("btn-copy-response").addEventListener("click", () => {
       const text = this.inspectorView.responseJsonEl.textContent;
       navigator.clipboard.writeText(text);
-      this._toast("Đã copy Response JSON!", "success");
+      this._toast(this.t("toast.copiedJson"), "success");
     });
 
     document.getElementById("btn-run-edited-json").addEventListener("click", () => this._runEditedRequestJson());
     document.getElementById("btn-clear-history").addEventListener("click", () => this.state.clearHistory());
   }
 
+  _applyLanguage(lang, rerenderDynamic = true) {
+    document.documentElement.lang = lang;
+    const langLabel = document.getElementById("lang-label");
+    if (langLabel) langLabel.textContent = lang.toUpperCase();
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = translate(lang, el.dataset.i18n);
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+      el.innerHTML = translate(lang, el.dataset.i18nHtml);
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      el.placeholder = translate(lang, el.dataset.i18nPlaceholder);
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      el.title = translate(lang, el.dataset.i18nTitle);
+    });
+
+    const dirLangSelect = document.getElementById("dir-language");
+    if (dirLangSelect && !rerenderDynamic) {
+      dirLangSelect.value = lang;
+    }
+
+    if (rerenderDynamic) {
+      if (this.lastHealthResult) {
+        this.inspectorView.renderHealthStatus(this.lastHealthResult, lang);
+      }
+      if (this.state.lastResult) {
+        const curl = this.api.buildCurlCommand(this.state.lastResult);
+        this.inspectorView.renderResult(this.state.activeTab, this.state.lastResult, curl, {
+          onStepClick: (lat, lng) => this.mapView.highlightCoordinates(lat, lng),
+          lang,
+        });
+        this.mapView.renderApiResult(this.state.activeTab, this.state.lastResult, this.state.points, lang);
+      }
+    }
+  }
+
   async checkServerHealth(showToast = true) {
     try {
       const res = await this.api.checkHealth(this.state.baseUrl);
-      this.inspectorView.renderHealthStatus(res);
+      this.lastHealthResult = res;
+      this.inspectorView.renderHealthStatus(res, this.state.lang);
       if (showToast) {
         this._toast(
-          res.ok ? `ORS Server đang hoạt động (${res.elapsed_ms} ms)` : `Không kết nối được ORS: ${res.error}`,
+          res.ok ? this.t("toast.healthOk", { ms: res.elapsed_ms }) : this.t("toast.healthErr", { err: res.error }),
           res.ok ? "success" : "error"
         );
       }
     } catch (err) {
-      this.inspectorView.renderHealthStatus({ ok: false });
-      if (showToast) this._toast("Lỗi khi kiểm tra server.", "error");
+      this.lastHealthResult = { ok: false };
+      this.inspectorView.renderHealthStatus({ ok: false }, this.state.lang);
+      if (showToast) this._toast(this.t("toast.healthCheckErr"), "error");
     }
   }
 
@@ -185,24 +250,24 @@ export class AppController {
     try {
       config = this.sidebarView.collectRequestConfig(this.state);
     } catch (err) {
-      this._toast(`JSON payload không hợp lệ: ${err.message}`, "error");
+      this._toast(this.t("toast.invalidJson", { err: err.message }), "error");
       return;
     }
 
     if (config.tab === "directions" && this.state.points.length < 2) {
-      this._toast("Directions cần tối thiểu 2 điểm trên bản đồ.", "error");
+      this._toast(this.t("toast.need2Dir"), "error");
       return;
     }
     if (config.tab === "matrix" && this.state.points.length < 2) {
-      this._toast("Matrix cần tối thiểu 2 điểm trên bản đồ.", "error");
+      this._toast(this.t("toast.need2Mat"), "error");
       return;
     }
     if (["isochrones", "snap"].includes(config.tab) && this.state.points.length < 1) {
-      this._toast("Vui lòng chọn ít nhất 1 điểm trên bản đồ.", "error");
+      this._toast(this.t("toast.need1Pt"), "error");
       return;
     }
 
-    this.sidebarView.setLoading(true);
+    this.sidebarView.setLoading(true, this.state.lang);
     try {
       let result;
       if (config.tab === "directions") {
@@ -219,9 +284,9 @@ export class AppController {
 
       this._handleApiResult(config.tab, result);
     } catch (err) {
-      this._toast(`Lỗi thực thi: ${err.message}`, "error");
+      this._toast(this.t("toast.execErr", { err: err.message }), "error");
     } finally {
-      this.sidebarView.setLoading(false);
+      this.sidebarView.setLoading(false, this.state.lang);
     }
   }
 
@@ -230,12 +295,12 @@ export class AppController {
     try {
       customPayload = JSON.parse(this.inspectorView.editableRequestEl.value);
     } catch (err) {
-      this._toast(`JSON chỉnh sửa không hợp lệ: ${err.message}`, "error");
+      this._toast(this.t("toast.invalidEditedJson", { err: err.message }), "error");
       return;
     }
 
     const tab = this.state.activeTab;
-    this.sidebarView.setLoading(true);
+    this.sidebarView.setLoading(true, this.state.lang);
     try {
       let result;
       if (tab === "directions") {
@@ -256,19 +321,19 @@ export class AppController {
       this._handleApiResult(tab, result);
       this.inspectorView.switchTab("summary");
     } finally {
-      this.sidebarView.setLoading(false);
+      this.sidebarView.setLoading(false, this.state.lang);
     }
   }
 
   async _runRawDirect(method, endpoint, payload) {
     document.getElementById("raw-method").value = method;
     document.getElementById("raw-endpoint").value = endpoint;
-    this.sidebarView.setLoading(true);
+    this.sidebarView.setLoading(true, this.state.lang);
     try {
       const result = await this.api.executeRaw(this.state.baseUrl, method, endpoint, payload);
       this._handleApiResult("raw", result);
     } finally {
-      this.sidebarView.setLoading(false);
+      this.sidebarView.setLoading(false, this.state.lang);
     }
   }
 
@@ -277,10 +342,11 @@ export class AppController {
     const curl = this.api.buildCurlCommand(result);
     this.inspectorView.renderResult(tab, result, curl, {
       onStepClick: (lat, lng) => this.mapView.highlightCoordinates(lat, lng),
+      lang: this.state.lang,
     });
-    this.mapView.renderApiResult(tab, result, this.state.points);
+    this.mapView.renderApiResult(tab, result, this.state.points, this.state.lang);
     if (!result.ok) {
-      this._toast(`API trả về mã ${result.status_code}`, "error");
+      this._toast(this.t("toast.apiHttpErr", { code: result.status_code }), "error");
     }
   }
 
@@ -299,7 +365,7 @@ export class AppController {
     this.state.setPoints(preset.points || []);
     this.mapView.clearResults();
     this.mapView.fitAll(this.state.points);
-    this._toast(`Đã tải kịch bản: ${preset.name}`, "success");
+    this._toast(this.t("toast.loadedPreset", { name: preset.name }), "success");
   }
 
   _replayHistory(entry) {
@@ -309,8 +375,9 @@ export class AppController {
     const curl = this.api.buildCurlCommand(entry.result);
     this.inspectorView.renderResult(entry.tab, entry.result, curl, {
       onStepClick: (lat, lng) => this.mapView.highlightCoordinates(lat, lng),
+      lang: this.state.lang,
     });
-    this.mapView.renderApiResult(entry.tab, entry.result, this.state.points);
+    this.mapView.renderApiResult(entry.tab, entry.result, this.state.points, this.state.lang);
     this.inspectorView.switchTab("summary");
   }
 
@@ -318,7 +385,7 @@ export class AppController {
     const input = document.getElementById("manual-coord-input");
     const parts = input.value.split(",").map((s) => Number(s.trim()));
     if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) {
-      this._toast("Vui lòng nhập đúng định dạng: lng, lat (vd: 106.7009, 10.7769)", "error");
+      this._toast(this.t("toast.badCoord"), "error");
       return;
     }
     this.state.addPoint(parts[0], parts[1]);

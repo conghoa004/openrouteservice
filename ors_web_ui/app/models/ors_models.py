@@ -23,7 +23,7 @@ class DirectionsRequest(BaseOrsRequest):
             "coordinates": [[106.7009, 10.7769], [106.6817, 10.7626]],
             "radiuses": [2000, 2000],
             "instructions": True,
-            "language": "vi",
+            "language": "en",
         }
     )
 

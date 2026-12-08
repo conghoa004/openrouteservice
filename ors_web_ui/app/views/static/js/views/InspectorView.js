@@ -1,3 +1,5 @@
+import { translate } from "../models/I18n.js";
+
 /**
  * InspectorView (Frontend View)
  * Renders response KPIs, Turn-by-turn directions, Matrix table, Isochrones summary,
@@ -41,23 +43,25 @@ export class InspectorView {
     this.panelEl.classList.toggle("hidden");
   }
 
-  renderHealthStatus(result) {
+  renderHealthStatus(result, lang = "en") {
     const dot = document.getElementById("health-dot");
     const text = document.getElementById("health-text");
     if (result?.ok) {
       dot.className = "status-dot status-ok";
-      text.textContent = `Sẵn sàng (${result.elapsed_ms} ms)`;
+      text.textContent = translate(lang, "status.ready", { ms: result.elapsed_ms });
     } else {
       dot.className = "status-dot status-err";
-      text.textContent = "Mất kết nối";
+      text.textContent = translate(lang, "status.disconnected");
     }
   }
 
-  renderResult(tab, result, curlCommand, { onStepClick }) {
+  renderResult(tab, result, curlCommand, { onStepClick, lang = "en" }) {
     if (!result) return;
 
     const badgeClass = result.ok ? "badge-success" : "badge-danger";
-    const statusText = result.ok ? `${result.status_code} OK` : `${result.status_code} Lỗi`;
+    const statusText = result.ok
+      ? `${result.status_code} OK`
+      : translate(lang, "status.error", { code: result.status_code });
     this.metaEl.innerHTML = `
       <span class="badge ${badgeClass}">${statusText}</span>
       <span class="badge badge-neutral">${result.elapsed_ms} ms</span>
@@ -68,13 +72,13 @@ export class InspectorView {
     this.curlPreviewEl.textContent = curlCommand;
     this.responseJsonEl.textContent = JSON.stringify(result.response_data ?? { error: result.error }, null, 2);
 
-    this._renderSummary(tab, result, onStepClick);
+    this._renderSummary(tab, result, onStepClick, lang);
   }
 
-  renderHistory(history, onReplay) {
+  renderHistory(history, onReplay, lang = "en") {
     this.historyCountEl.textContent = String(history.length);
     if (history.length === 0) {
-      this.historyListEl.innerHTML = `<div class="empty-state"><p>Chưa có lịch sử gọi API.</p></div>`;
+      this.historyListEl.innerHTML = `<div class="empty-state"><p>${translate(lang, "ins.histEmpty")}</p></div>`;
       return;
     }
 
@@ -96,13 +100,13 @@ export class InspectorView {
     });
   }
 
-  _renderSummary(tab, result, onStepClick) {
+  _renderSummary(tab, result, onStepClick, lang = "en") {
     const pane = this.panes.summary;
     if (!result.ok) {
-      const errDetail = result.response_data?.error?.message || result.error || "Yêu cầu thất bại";
+      const errDetail = result.response_data?.error?.message || result.error || translate(lang, "sum.reqFailed");
       pane.innerHTML = `
         <div class="panel-block" style="border-color: var(--danger)">
-          <h4 class="danger-text" style="margin:0 0 6px 0"><i class="fa-solid fa-circle-xmark"></i> Lỗi gọi ORS API</h4>
+          <h4 class="danger-text" style="margin:0 0 6px 0"><i class="fa-solid fa-circle-xmark"></i> ${translate(lang, "sum.apiError")}</h4>
           <p style="margin:0">${this._escapeHtml(String(errDetail))}</p>
         </div>
         <pre class="code-block mono">${this._escapeHtml(JSON.stringify(result.response_data, null, 2))}</pre>
@@ -113,13 +117,13 @@ export class InspectorView {
     const data = result.response_data;
 
     if (tab === "directions") {
-      this._renderDirectionsSummary(pane, data, onStepClick);
+      this._renderDirectionsSummary(pane, data, onStepClick, lang);
     } else if (tab === "matrix") {
-      this._renderMatrixSummary(pane, data);
+      this._renderMatrixSummary(pane, data, lang);
     } else if (tab === "isochrones") {
-      this._renderIsochronesSummary(pane, data);
+      this._renderIsochronesSummary(pane, data, lang);
     } else if (tab === "snap") {
-      this._renderSnapSummary(pane, data);
+      this._renderSnapSummary(pane, data, lang);
     } else {
       pane.innerHTML = `
         <div class="kpi-grid">
@@ -137,7 +141,7 @@ export class InspectorView {
     }
   }
 
-  _renderDirectionsSummary(pane, data, onStepClick) {
+  _renderDirectionsSummary(pane, data, onStepClick, lang = "en") {
     let summary = null;
     let segments = [];
     let coords = [];
@@ -165,19 +169,19 @@ export class InspectorView {
         <div class="kpi-card">
           <div class="kpi-icon blue"><i class="fa-solid fa-road"></i></div>
           <div>
-            <div class="kpi-label">Quãng đường</div>
+            <div class="kpi-label">${translate(lang, "sum.distance")}</div>
             <div class="kpi-value">${distKm} km</div>
           </div>
         </div>
         <div class="kpi-card">
           <div class="kpi-icon green"><i class="fa-solid fa-stopwatch"></i></div>
           <div>
-            <div class="kpi-label">Thời gian dự kiến</div>
-            <div class="kpi-value">${durationMin} phút</div>
+            <div class="kpi-label">${translate(lang, "sum.estDuration")}</div>
+            <div class="kpi-value">${durationMin} ${translate(lang, "map.min")}</div>
           </div>
         </div>
       </div>
-      <div class="code-title"><i class="fa-solid fa-signs-post"></i> Chỉ dẫn từng bước (Click để định vị)</div>
+      <div class="code-title"><i class="fa-solid fa-signs-post"></i> ${translate(lang, "sum.stepsTitle")}</div>
       <div class="steps-list" id="dir-steps-list"></div>
     `;
     pane.innerHTML = html;
@@ -185,7 +189,7 @@ export class InspectorView {
     const stepsContainer = pane.querySelector("#dir-steps-list");
     const steps = segments.flatMap((s) => s.steps || []);
     if (steps.length === 0) {
-      stepsContainer.innerHTML = `<div class="meta-text">Không có dữ liệu chỉ dẫn chi tiết.</div>`;
+      stepsContainer.innerHTML = `<div class="meta-text">${translate(lang, "sum.noSteps")}</div>`;
       return;
     }
 
@@ -195,7 +199,7 @@ export class InspectorView {
       card.innerHTML = `
         <div class="step-left">
           <span class="step-num">${idx + 1}</span>
-          <span>${this._escapeHtml(step.instruction || "Tiếp tục")}</span>
+          <span>${this._escapeHtml(step.instruction || translate(lang, "sum.continue"))}</span>
         </div>
         <div class="step-dist">${step.distance != null ? `${Math.round(step.distance)} m` : ""}</div>
       `;
@@ -209,18 +213,18 @@ export class InspectorView {
     });
   }
 
-  _renderMatrixSummary(pane, data) {
+  _renderMatrixSummary(pane, data, lang = "en") {
     const durations = data.durations || [];
     const distances = data.distances || [];
     const units = data.metadata?.query?.units || "km";
 
     const renderTable = (title, matrix, formatter) => {
       if (!matrix.length) return "";
-      const headers = matrix[0].map((_, j) => `<th>Đích ${j + 1}</th>`).join("");
+      const headers = matrix[0].map((_, j) => `<th>${translate(lang, "sum.dest")} ${j + 1}</th>`).join("");
       const rows = matrix
         .map(
           (row, i) =>
-            `<tr><th>Nguồn ${i + 1}</th>${row.map((val, j) => `<td class="${i === j ? "diag" : ""}">${formatter(val)}</td>`).join("")}</tr>`
+            `<tr><th>${translate(lang, "sum.source")} ${i + 1}</th>${row.map((val, j) => `<td class="${i === j ? "diag" : ""}">${formatter(val)}</td>`).join("")}</tr>`
         )
         .join("");
       return `
@@ -234,15 +238,16 @@ export class InspectorView {
       `;
     };
 
+    const minUnit = lang === "vi" ? "p" : "m";
     pane.innerHTML =
-      renderTable(`<i class="fa-regular fa-clock"></i> Thời gian di chuyển`, durations, (v) => (v == null ? "—" : `${(v / 60).toFixed(1)}p`)) +
-      renderTable(`<i class="fa-solid fa-ruler-horizontal"></i> Khoảng cách (${units})`, distances, (v) => (v == null ? "—" : `${Number(v).toFixed(2)}`));
+      renderTable(`<i class="fa-regular fa-clock"></i> ${translate(lang, "sum.travelDuration")}`, durations, (v) => (v == null ? "—" : `${(v / 60).toFixed(1)}${minUnit}`)) +
+      renderTable(`<i class="fa-solid fa-ruler-horizontal"></i> ${translate(lang, "map.distance")} (${units})`, distances, (v) => (v == null ? "—" : `${Number(v).toFixed(2)}`));
   }
 
-  _renderIsochronesSummary(pane, data) {
+  _renderIsochronesSummary(pane, data, lang = "en") {
     const features = data.features || [];
     if (!features.length) {
-      pane.innerHTML = `<div class="meta-text">Không có polygon isochrone nào được trả về.</div>`;
+      pane.innerHTML = `<div class="meta-text">${translate(lang, "sum.noIso")}</div>`;
       return;
     }
     const cards = features
@@ -250,12 +255,12 @@ export class InspectorView {
         const val = f.properties?.value;
         const areaKm2 = f.properties?.area ? (f.properties.area / 1_000_000).toFixed(2) : "—";
         const reach = f.properties?.reachfactor != null ? f.properties.reachfactor.toFixed(2) : "—";
-        const label = val >= 60 ? `${Math.round(val / 60)} phút (${val}s)` : `${val}`;
+        const label = val >= 60 ? `${Math.round(val / 60)} ${translate(lang, "map.min")} (${val}s)` : `${val}`;
         return `
           <div class="kpi-card">
             <div class="kpi-icon violet"><i class="fa-solid fa-draw-polygon"></i></div>
             <div>
-              <div class="kpi-label">Vùng ${label}</div>
+              <div class="kpi-label">${translate(lang, "sum.range")} ${label}</div>
               <div class="kpi-value">${areaKm2} km²</div>
               <div class="meta-text">Reach: ${reach}</div>
             </div>
@@ -266,7 +271,7 @@ export class InspectorView {
     pane.innerHTML = `<div class="kpi-grid">${cards}</div>`;
   }
 
-  _renderSnapSummary(pane, data) {
+  _renderSnapSummary(pane, data, lang = "en") {
     const locations = data.locations || data.features || [];
     const items = locations
       .map((loc, idx) => {
@@ -275,15 +280,15 @@ export class InspectorView {
         return `
           <div class="step-card">
             <div>
-              <strong>Điểm #${idx + 1}</strong><br/>
-              <span class="mono" style="font-size:11.5px">${coord ? `[${coord[0].toFixed(6)}, ${coord[1].toFixed(6)}]` : "Không tìm thấy đường"}</span>
+              <strong>${translate(lang, "map.point")} #${idx + 1}</strong><br/>
+              <span class="mono" style="font-size:11.5px">${coord ? `[${coord[0].toFixed(6)}, ${coord[1].toFixed(6)}]` : translate(lang, "sum.noRoad")}</span>
             </div>
             <div class="step-dist">${dist != null ? `${dist.toFixed(1)} m` : "—"}</div>
           </div>
         `;
       })
       .join("");
-    pane.innerHTML = `<div class="code-title">Kết quả Snap vào mạng lưới đường</div><div class="steps-list">${items}</div>`;
+    pane.innerHTML = `<div class="code-title">${translate(lang, "sum.snapTitle")}</div><div class="steps-list">${items}</div>`;
   }
 
   _shortUrl(url) {

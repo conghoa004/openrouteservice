@@ -1,3 +1,5 @@
+import { translate } from "../models/I18n.js";
+
 /**
  * MapView (Frontend View)
  * Encapsulates all Leaflet map rendering, tile layers, interactive markers,
@@ -70,7 +72,7 @@ export class MapView {
     this.currentBaseLayerKey = key;
   }
 
-  renderMarkers(points, activeTab) {
+  renderMarkers(points, activeTab, lang = "en") {
     this.markersLayer.clearLayers();
     points.forEach((pt, idx) => {
       let color = "#2563eb";
@@ -102,7 +104,7 @@ export class MapView {
 
       const marker = L.marker([pt.lat, pt.lng], { icon, draggable: true });
       marker.bindPopup(
-        `<strong>${pt.label || `Điểm ${idx + 1}`}</strong><br/><code>[${pt.lng}, ${pt.lat}]</code>`
+        `<strong>${pt.label || `${translate(lang, "map.point")} ${idx + 1}`}</strong><br/><code>[${pt.lng}, ${pt.lat}]</code>`
       );
       marker.on("dragend", (ev) => {
         const pos = ev.target.getLatLng();
@@ -124,20 +126,20 @@ export class MapView {
   /**
    * Render ORS response onto Leaflet based on active tab / response structure.
    */
-  renderApiResult(tab, result, points) {
+  renderApiResult(tab, result, points, lang = "en") {
     this.clearResults();
     if (!result || !result.ok || !result.response_data) return;
 
     const data = result.response_data;
 
     if (tab === "directions") {
-      this._renderDirections(data);
+      this._renderDirections(data, lang);
     } else if (tab === "isochrones") {
-      this._renderIsochrones(data);
+      this._renderIsochrones(data, lang);
     } else if (tab === "matrix") {
-      this._renderMatrix(data, points);
+      this._renderMatrix(data, points, lang);
     } else if (tab === "snap") {
-      this._renderSnap(data, points);
+      this._renderSnap(data, points, lang);
     } else if (data.type === "FeatureCollection") {
       const layer = L.geoJSON(data, {
         style: { color: "#2563eb", weight: 5, opacity: 0.85 },
@@ -146,7 +148,7 @@ export class MapView {
     }
   }
 
-  _renderDirections(data) {
+  _renderDirections(data, lang = "en") {
     const palette = ["#2563eb", "#0ea5e9", "#8b5cf6"];
 
     // GeoJSON FeatureCollection (/directions/{profile}/geojson)
@@ -166,7 +168,7 @@ export class MapView {
         const summary = feature.properties?.summary;
         if (summary) {
           layer.bindPopup(
-            `<strong>Tuyến ${idx + 1}</strong><br/>Quãng đường: ${(summary.distance / 1000).toFixed(2)} km<br/>Thời gian: ${(summary.duration / 60).toFixed(1)} phút`
+            `<strong>${translate(lang, "map.route")} ${idx + 1}</strong><br/>${translate(lang, "map.distance")}: ${(summary.distance / 1000).toFixed(2)} km<br/>${translate(lang, "map.duration")}: ${(summary.duration / 60).toFixed(1)} ${translate(lang, "map.min")}`
           );
         }
         layer.addTo(group);
@@ -196,7 +198,7 @@ export class MapView {
     }
   }
 
-  _renderIsochrones(data) {
+  _renderIsochrones(data, lang = "en") {
     if (data.type !== "FeatureCollection" || !Array.isArray(data.features)) return;
     const colors = ["#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
     const featuresSorted = [...data.features].sort(
@@ -220,9 +222,9 @@ export class MapView {
         onEachFeature: (feature, fLayer) => {
           const val = feature.properties?.value;
           const area = feature.properties?.area;
-          const label = val >= 60 ? `${Math.round(val / 60)} phút (${val}s)` : `${val}`;
+          const label = val >= 60 ? `${Math.round(val / 60)} ${translate(lang, "map.min")} (${val}s)` : `${val}`;
           const areaText = area ? `${(area / 1_000_000).toFixed(2)} km²` : "—";
-          fLayer.bindPopup(`<strong>Isochrone: ${label}</strong><br/>Diện tích: ${areaText}`);
+          fLayer.bindPopup(`<strong>Isochrone: ${label}</strong><br/>${translate(lang, "map.area")}: ${areaText}`);
           const idx = featuresSorted.indexOf(feature);
           legendRows.push(
             `<div class="legend-row"><span class="legend-swatch" style="background:${colors[idx % colors.length]}"></span><span>${label} • ${areaText}</span></div>`
@@ -232,13 +234,13 @@ export class MapView {
     ).addTo(this.resultsLayer);
 
     if (legendRows.length > 0) {
-      this.legendEl.innerHTML = `<strong>Vùng Isochrones</strong>${legendRows.join("")}`;
+      this.legendEl.innerHTML = `<strong>${translate(lang, "map.isochrones")}</strong>${legendRows.join("")}`;
       this.legendEl.classList.remove("hidden");
     }
     this._safeFitBounds(layer.getBounds());
   }
 
-  _renderMatrix(data, points) {
+  _renderMatrix(data, points, lang = "en") {
     const sources = data.sources || points.map((p) => ({ location: [p.lng, p.lat] }));
     const destinations = data.destinations || sources;
     const group = L.featureGroup();
@@ -257,7 +259,7 @@ export class MapView {
         const dist = data.distances?.[i]?.[j];
         const dur = data.durations?.[i]?.[j];
         line.bindPopup(
-          `<strong>Từ #${i + 1} → #${j + 1}</strong><br/>Khoảng cách: ${dist ?? "—"}<br/>Thời gian: ${dur != null ? `${(dur / 60).toFixed(1)} phút (${dur}s)` : "—"}`
+          `<strong>${translate(lang, "map.from")} #${i + 1} → #${j + 1}</strong><br/>${translate(lang, "map.distance")}: ${dist ?? "—"}<br/>${translate(lang, "map.duration")}: ${dur != null ? `${(dur / 60).toFixed(1)} ${translate(lang, "map.min")} (${dur}s)` : "—"}`
         );
         line.addTo(group);
       });
@@ -267,7 +269,7 @@ export class MapView {
     this._safeFitBounds(group.getBounds());
   }
 
-  _renderSnap(data, points) {
+  _renderSnap(data, points, lang = "en") {
     const locations = data.locations || (Array.isArray(data.features) ? data.features : []);
     const group = L.featureGroup();
 
@@ -285,7 +287,7 @@ export class MapView {
         fillColor: "#10b981",
         fillOpacity: 1,
       }).bindPopup(
-        `<strong>Snapped #${idx + 1}</strong><br/><code>[${snappedCoord[0].toFixed(6)}, ${snappedCoord[1].toFixed(6)}]</code><br/>Khoảng cách snap: ${dist != null ? `${dist.toFixed(1)} m` : "—"}`
+        `<strong>Snapped #${idx + 1}</strong><br/><code>[${snappedCoord[0].toFixed(6)}, ${snappedCoord[1].toFixed(6)}]</code><br/>${translate(lang, "map.snapDist")}: ${dist != null ? `${dist.toFixed(1)} m` : "—"}`
       );
       snapMarker.addTo(group);
 

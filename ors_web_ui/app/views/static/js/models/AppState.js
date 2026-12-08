@@ -9,11 +9,12 @@ export class AppState {
     this.profile = "driving-car";
     this.clickToAdd = true;
     this.theme = localStorage.getItem("ors_studio_theme") || "light";
+    this.lang = localStorage.getItem("ors_studio_lang") || "en";
 
     // Default HCM points matching test_ors.py
     this.points = [
-      { lng: 106.7009, lat: 10.7769, label: "Start (Quận 1)" },
-      { lng: 106.6817, lat: 10.7626, label: "End (Quận 3)" },
+      { lng: 106.7009, lat: 10.7769, label: "Start (District 1)" },
+      { lng: 106.6817, lat: 10.7626, label: "End (District 3)" },
     ];
 
     this.presets = [];
@@ -46,6 +47,12 @@ export class AppState {
   setProfile(profile) {
     this.profile = profile;
     this.notify("profile");
+  }
+
+  setLang(lang) {
+    this.lang = lang === "vi" ? "vi" : "en";
+    localStorage.setItem("ors_studio_lang", this.lang);
+    this.notify("lang");
   }
 
   setPoints(points) {
@@ -92,7 +99,7 @@ export class AppState {
     this.lastResult = result;
     this.history.unshift({
       id: Date.now(),
-      timestamp: new Date().toLocaleTimeString("vi-VN"),
+      timestamp: new Date().toLocaleTimeString("en-US"),
       tab: this.activeTab,
       profile: this.profile,
       result,

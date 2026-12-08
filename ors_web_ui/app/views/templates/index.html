@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -55,18 +55,21 @@
         </label>
         <button type="button" id="btn-check-health" class="btn btn-secondary btn-sm">
           <span id="health-dot" class="status-dot status-unknown"></span>
-          <span id="health-text">Kiểm tra</span>
+          <span id="health-text" data-i18n="btn.check">Check</span>
         </button>
       </div>
 
       <div class="topbar-actions">
-        <select id="preset-select" class="select-sm" title="Chọn kịch bản test mẫu">
-          <option value="">Tải kịch bản mẫu...</option>
+        <select id="preset-select" class="select-sm" title="Load a sample test preset" data-i18n-title="title.presetSelect">
+          <option value="" data-i18n="preset.placeholder">Load sample preset...</option>
         </select>
-        <button type="button" id="btn-toggle-inspector" class="btn btn-ghost btn-sm" title="Ẩn/Hiện bảng kết quả">
-          <i class="fa-solid fa-chart-column"></i> Kết quả
+        <button type="button" id="btn-toggle-inspector" class="btn btn-ghost btn-sm" title="Toggle results panel" data-i18n-title="title.toggleInspector">
+          <i class="fa-solid fa-chart-column"></i> <span data-i18n="btn.results">Results</span>
         </button>
-        <button type="button" id="btn-theme-toggle" class="btn btn-ghost btn-sm" title="Đổi giao diện Sáng / Tối">
+        <button type="button" id="btn-lang-toggle" class="btn btn-secondary btn-xs" title="Switch language (EN / VI)" data-i18n-title="title.langToggle">
+          <i class="fa-solid fa-globe"></i> <span id="lang-label">EN</span>
+        </button>
+        <button type="button" id="btn-theme-toggle" class="btn btn-ghost btn-sm" title="Switch Light / Dark theme" data-i18n-title="title.themeToggle">
           <i class="fa-solid fa-moon"></i>
         </button>
       </div>
@@ -88,17 +91,17 @@
           <!-- Profile Selector (hidden on Raw tab) -->
           <section class="panel-block" id="profile-section">
             <div class="field-row">
-              <label class="field-label" for="ors-profile"><i class="fa-solid fa-car-side"></i> Phương tiện (Profile)</label>
+              <label class="field-label" for="ors-profile"><i class="fa-solid fa-car-side"></i> <span data-i18n="profile.label">Routing Profile</span></label>
               <select id="ors-profile" class="input">
-                <option value="driving-car">driving-car (Ô tô)</option>
-                <option value="driving-hgv">driving-hgv (Xe tải nặng)</option>
-                <option value="cycling-regular">cycling-regular (Xe đạp)</option>
-                <option value="cycling-road">cycling-road (Xe đạp đường trường)</option>
-                <option value="cycling-mountain">cycling-mountain (Xe đạp địa hình)</option>
-                <option value="cycling-electric">cycling-electric (Xe đạp điện)</option>
-                <option value="foot-walking">foot-walking (Đi bộ)</option>
-                <option value="foot-hiking">foot-hiking (Leo núi)</option>
-                <option value="wheelchair">wheelchair (Xe lăn)</option>
+                <option value="driving-car" data-i18n="profile.driving-car">driving-car (Car)</option>
+                <option value="driving-hgv" data-i18n="profile.driving-hgv">driving-hgv (Heavy Goods Vehicle)</option>
+                <option value="cycling-regular" data-i18n="profile.cycling-regular">cycling-regular (Cycling)</option>
+                <option value="cycling-road" data-i18n="profile.cycling-road">cycling-road (Road Bike)</option>
+                <option value="cycling-mountain" data-i18n="profile.cycling-mountain">cycling-mountain (Mountain Bike)</option>
+                <option value="cycling-electric" data-i18n="profile.cycling-electric">cycling-electric (E-Bike)</option>
+                <option value="foot-walking" data-i18n="profile.foot-walking">foot-walking (Walking)</option>
+                <option value="foot-hiking" data-i18n="profile.foot-hiking">foot-hiking (Hiking)</option>
+                <option value="wheelchair" data-i18n="profile.wheelchair">wheelchair (Wheelchair)</option>
               </select>
             </div>
           </section>
@@ -107,36 +110,36 @@
           <section class="panel-block" id="points-section">
             <div class="block-header">
               <div>
-                <h3 class="block-title"><i class="fa-solid fa-location-dot"></i> Tọa độ điểm <span class="count-pill" id="points-count">0</span></h3>
-                <p class="block-hint">Click lên bản đồ để thêm điểm • Kéo marker để chỉnh</p>
+                <h3 class="block-title"><i class="fa-solid fa-location-dot"></i> <span data-i18n="points.title">Waypoints</span> <span class="count-pill" id="points-count">0</span></h3>
+                <p class="block-hint" data-i18n="points.hint">Click map to add points • Drag markers to adjust</p>
               </div>
               <div class="btn-group">
-                <button type="button" id="btn-reverse-points" class="btn btn-ghost btn-xs" title="Đảo thứ tự điểm"><i class="fa-solid fa-up-down"></i></button>
-                <button type="button" id="btn-clear-points" class="btn btn-ghost btn-xs danger-text" title="Xóa tất cả điểm"><i class="fa-solid fa-trash-can"></i></button>
+                <button type="button" id="btn-reverse-points" class="btn btn-ghost btn-xs" title="Reverse point order" data-i18n-title="title.reversePoints"><i class="fa-solid fa-up-down"></i></button>
+                <button type="button" id="btn-clear-points" class="btn btn-ghost btn-xs danger-text" title="Clear all points" data-i18n-title="title.clearPoints"><i class="fa-solid fa-trash-can"></i></button>
               </div>
             </div>
 
             <div id="points-list" class="points-list"></div>
 
             <div class="add-point-row">
-              <input type="text" id="manual-coord-input" class="input input-sm mono" placeholder="lng, lat (vd: 106.7009, 10.7769)" />
-              <button type="button" id="btn-add-manual-point" class="btn btn-secondary btn-sm"><i class="fa-solid fa-plus"></i> Thêm</button>
+              <input type="text" id="manual-coord-input" class="input input-sm mono" placeholder="lng, lat (e.g. 106.7009, 10.7769)" data-i18n-placeholder="points.placeholder" />
+              <button type="button" id="btn-add-manual-point" class="btn btn-secondary btn-sm"><i class="fa-solid fa-plus"></i> <span data-i18n="btn.add">Add</span></button>
             </div>
           </section>
 
           <!-- Tab-specific Options -->
           <section class="panel-block" id="options-directions">
-            <h3 class="block-title">Tùy chọn Directions</h3>
+            <h3 class="block-title" data-i18n="dir.title">Directions Options</h3>
             <div class="grid-2">
               <div class="field-row">
-                <label class="field-label" for="dir-format">Định dạng</label>
+                <label class="field-label" for="dir-format" data-i18n="dir.format">Format</label>
                 <select id="dir-format" class="input input-sm">
                   <option value="geojson">GeoJSON (/geojson)</option>
                   <option value="json">JSON (Polyline)</option>
                 </select>
               </div>
               <div class="field-row">
-                <label class="field-label" for="dir-preference">Ưu tiên</label>
+                <label class="field-label" for="dir-preference" data-i18n="dir.preference">Preference</label>
                 <select id="dir-preference" class="input input-sm">
                   <option value="recommended">recommended</option>
                   <option value="fastest">fastest</option>
@@ -144,7 +147,7 @@
                 </select>
               </div>
               <div class="field-row">
-                <label class="field-label" for="dir-units">Đơn vị</label>
+                <label class="field-label" for="dir-units" data-i18n="dir.units">Units</label>
                 <select id="dir-units" class="input input-sm">
                   <option value="km">km</option>
                   <option value="m">m</option>
@@ -152,36 +155,36 @@
                 </select>
               </div>
               <div class="field-row">
-                <label class="field-label" for="dir-radius">Snapping radius (m)</label>
+                <label class="field-label" for="dir-radius" data-i18n="dir.radius">Snapping radius (m)</label>
                 <input type="number" id="dir-radius" class="input input-sm" value="2000" min="50" max="50000" />
               </div>
               <div class="field-row">
-                <label class="field-label" for="dir-language">Ngôn ngữ chỉ dẫn</label>
+                <label class="field-label" for="dir-language" data-i18n="dir.language">Instruction language</label>
                 <select id="dir-language" class="input input-sm">
+                  <option value="en" selected>English (en)</option>
                   <option value="vi">Tiếng Việt (vi)</option>
-                  <option value="en">English (en)</option>
                 </select>
               </div>
               <div class="field-row">
-                <label class="field-label" for="dir-alternatives">Tuyến thay thế</label>
+                <label class="field-label" for="dir-alternatives" data-i18n="dir.alternatives">Alternative routes</label>
                 <select id="dir-alternatives" class="input input-sm">
-                  <option value="0">Không</option>
-                  <option value="2">Tối đa 2 tuyến</option>
-                  <option value="3">Tối đa 3 tuyến</option>
+                  <option value="0" data-i18n="dir.alt0">None</option>
+                  <option value="2" data-i18n="dir.alt2">Up to 2 routes</option>
+                  <option value="3" data-i18n="dir.alt3">Up to 3 routes</option>
                 </select>
               </div>
             </div>
             <label class="checkbox-row">
               <input type="checkbox" id="dir-instructions" checked />
-              <span>Bao gồm chỉ dẫn từng bước (instructions)</span>
+              <span data-i18n="dir.instructions">Include turn-by-turn instructions</span>
             </label>
           </section>
 
           <section class="panel-block hidden" id="options-matrix">
-            <h3 class="block-title">Tùy chọn Matrix</h3>
+            <h3 class="block-title" data-i18n="mat.title">Matrix Options</h3>
             <div class="grid-2">
               <div class="field-row">
-                <label class="field-label" for="mat-units">Đơn vị khoảng cách</label>
+                <label class="field-label" for="mat-units" data-i18n="mat.units">Distance units</label>
                 <select id="mat-units" class="input input-sm">
                   <option value="km">km</option>
                   <option value="m">m</option>
@@ -189,7 +192,7 @@
                 </select>
               </div>
               <div class="field-row">
-                <label class="field-label" for="mat-resolve">Resolve locations</label>
+                <label class="field-label" for="mat-resolve" data-i18n="mat.resolve">Resolve locations</label>
                 <select id="mat-resolve" class="input input-sm">
                   <option value="true">true</option>
                   <option value="false">false</option>
@@ -199,75 +202,75 @@
             <div class="checkbox-group">
               <label class="checkbox-row">
                 <input type="checkbox" id="mat-metric-duration" checked />
-                <span>duration (giây)</span>
+                <span data-i18n="mat.duration">duration (seconds)</span>
               </label>
               <label class="checkbox-row">
                 <input type="checkbox" id="mat-metric-distance" checked />
-                <span>distance</span>
+                <span data-i18n="mat.distance">distance</span>
               </label>
             </div>
           </section>
 
           <section class="panel-block hidden" id="options-isochrones">
-            <h3 class="block-title">Tùy chọn Isochrones</h3>
+            <h3 class="block-title" data-i18n="iso.title">Isochrones Options</h3>
             <div class="grid-2">
               <div class="field-row">
-                <label class="field-label" for="iso-range-type">Loại phạm vi</label>
+                <label class="field-label" for="iso-range-type" data-i18n="iso.rangeType">Range type</label>
                 <select id="iso-range-type" class="input input-sm">
-                  <option value="time">time (giây)</option>
-                  <option value="distance">distance (mét)</option>
+                  <option value="time" data-i18n="iso.timeOpt">time (seconds)</option>
+                  <option value="distance" data-i18n="iso.distOpt">distance (meters)</option>
                 </select>
               </div>
               <div class="field-row">
-                <label class="field-label" for="iso-smoothing">Smoothing (0-100)</label>
+                <label class="field-label" for="iso-smoothing" data-i18n="iso.smoothing">Smoothing (0-100)</label>
                 <input type="number" id="iso-smoothing" class="input input-sm" value="25" min="0" max="100" />
               </div>
             </div>
             <div class="field-row">
-              <label class="field-label" for="iso-range">Các mốc giá trị (cách nhau dấu phẩy)</label>
+              <label class="field-label" for="iso-range" data-i18n="iso.range">Range intervals (comma-separated)</label>
               <input type="text" id="iso-range" class="input input-sm mono" value="300, 600, 900" placeholder="300, 600, 900" />
-              <small class="field-help">Lưu ý: ors-config.yml mặc định maximum_intervals: 3</small>
+              <small class="field-help" data-i18n="iso.help">Note: ors-config.yml defaults to maximum_intervals: 3</small>
             </div>
           </section>
 
           <section class="panel-block hidden" id="options-snap">
-            <h3 class="block-title">Tùy chọn Snap</h3>
+            <h3 class="block-title" data-i18n="snap.title">Snap Options</h3>
             <div class="grid-2">
               <div class="field-row">
-                <label class="field-label" for="snap-format">Định dạng</label>
+                <label class="field-label" for="snap-format" data-i18n="snap.format">Format</label>
                 <select id="snap-format" class="input input-sm">
                   <option value="json">JSON</option>
                   <option value="geojson">GeoJSON</option>
                 </select>
               </div>
               <div class="field-row">
-                <label class="field-label" for="snap-radius">Bán kính tìm đường (m)</label>
+                <label class="field-label" for="snap-radius" data-i18n="snap.radius">Search radius (m)</label>
                 <input type="number" id="snap-radius" class="input input-sm" value="2000" min="10" max="50000" />
               </div>
             </div>
           </section>
 
           <section class="panel-block hidden" id="options-raw">
-            <h3 class="block-title">System &amp; Custom Raw API</h3>
+            <h3 class="block-title" data-i18n="raw.title">System &amp; Custom Raw API</h3>
             <div class="quick-actions-grid">
               <button type="button" id="btn-quick-health" class="btn btn-secondary btn-sm">GET /health</button>
               <button type="button" id="btn-quick-status" class="btn btn-secondary btn-sm">GET /status</button>
             </div>
             <div class="grid-2 mt-2">
               <div class="field-row">
-                <label class="field-label" for="raw-method">Method</label>
+                <label class="field-label" for="raw-method" data-i18n="raw.method">Method</label>
                 <select id="raw-method" class="input input-sm">
                   <option value="GET">GET</option>
                   <option value="POST">POST</option>
                 </select>
               </div>
               <div class="field-row">
-                <label class="field-label" for="raw-endpoint">Endpoint</label>
+                <label class="field-label" for="raw-endpoint" data-i18n="raw.endpoint">Endpoint</label>
                 <input type="text" id="raw-endpoint" class="input input-sm mono" value="/status" placeholder="/directions/driving-car" />
               </div>
             </div>
             <div class="field-row mt-2">
-              <label class="field-label" for="raw-body">JSON Payload (cho POST)</label>
+              <label class="field-label" for="raw-body" data-i18n="raw.body">JSON Payload (for POST)</label>
               <textarea id="raw-body" class="textarea mono" rows="7">{
   "coordinates": [
     [106.7009, 10.7769],
@@ -281,7 +284,7 @@
         <div class="sidebar-footer">
           <button type="button" id="btn-run-test" class="btn btn-primary btn-block">
             <span class="btn-spinner hidden" id="run-spinner"></span>
-            <span id="run-btn-label"><i class="fa-solid fa-play"></i> Chạy API Test</span>
+            <span id="run-btn-label"><i class="fa-solid fa-play"></i> <span data-i18n="btn.run">Run API Test</span></span>
             <kbd class="kbd">Ctrl+↵</kbd>
           </button>
         </div>
@@ -294,18 +297,18 @@
         <!-- Floating Top-Left Map Controls -->
         <div class="map-overlay map-overlay-top-left">
           <div class="map-toolbar">
-            <label class="toolbar-item" title="Click bản đồ để thêm điểm">
+            <label class="toolbar-item" title="Click map to add points" data-i18n-title="title.mapClickAdd">
               <input type="checkbox" id="chk-map-click-add" checked />
-              <span><i class="fa-solid fa-arrow-pointer"></i> Click bản đồ để thêm điểm</span>
+              <span><i class="fa-solid fa-arrow-pointer"></i> <span data-i18n="map.clickAdd">Click map to add points</span></span>
             </label>
             <div class="toolbar-divider"></div>
-            <select id="map-baselayer" class="select-xs" title="Chọn nền bản đồ">
+            <select id="map-baselayer" class="select-xs" title="Select basemap" data-i18n-title="title.basemap">
               <option value="osm">OpenStreetMap</option>
               <option value="carto-light">Carto Positron</option>
               <option value="carto-dark">Carto Dark</option>
               <option value="esri-sat" selected>Esri Satellite</option>
             </select>
-            <button type="button" id="btn-fit-bounds" class="btn btn-ghost btn-xs" title="Zoom vừa tất cả đối tượng"><i class="fa-solid fa-expand"></i> Fit</button>
+            <button type="button" id="btn-fit-bounds" class="btn btn-ghost btn-xs" title="Fit all markers and results" data-i18n-title="title.fitBounds"><i class="fa-solid fa-expand"></i> <span data-i18n="btn.fit">Fit</span></button>
           </div>
         </div>
 
@@ -324,16 +327,16 @@
       <section class="inspector" id="inspector-panel">
         <div class="inspector-header">
           <div class="status-meta" id="response-meta">
-            <span class="badge badge-neutral">Chưa chạy</span>
-            <span class="meta-text">Nhấn "Chạy API Test" để gửi request</span>
+            <span class="badge badge-neutral" data-i18n="ins.notRun">Not run</span>
+            <span class="meta-text" data-i18n="ins.clickToRun">Click "Run API Test" to send a request</span>
           </div>
         </div>
 
         <nav class="inspector-tabs" id="inspector-tabs">
-          <button class="ins-tab active" data-ins-tab="summary"><i class="fa-solid fa-chart-pie"></i> Tổng quan</button>
-          <button class="ins-tab" data-ins-tab="request"><i class="fa-solid fa-paper-plane"></i> Request</button>
-          <button class="ins-tab" data-ins-tab="response"><i class="fa-solid fa-code"></i> JSON</button>
-          <button class="ins-tab" data-ins-tab="history"><i class="fa-solid fa-clock-rotate-left"></i> Lịch sử <span class="count-pill" id="history-count">0</span></button>
+          <button class="ins-tab active" data-ins-tab="summary"><i class="fa-solid fa-chart-pie"></i> <span data-i18n="ins.tab.summary">Summary</span></button>
+          <button class="ins-tab" data-ins-tab="request"><i class="fa-solid fa-paper-plane"></i> <span data-i18n="ins.tab.request">Request</span></button>
+          <button class="ins-tab" data-ins-tab="response"><i class="fa-solid fa-code"></i> <span data-i18n="ins.tab.response">JSON</span></button>
+          <button class="ins-tab" data-ins-tab="history"><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="ins.tab.history">History</span> <span class="count-pill" id="history-count">0</span></button>
         </nav>
 
         <div class="inspector-body">
@@ -341,23 +344,23 @@
           <div id="ins-summary" class="ins-pane active">
             <div class="empty-state">
               <div class="empty-icon"><i class="fa-regular fa-compass"></i></div>
-              <h4>Sẵn sàng kiểm thử OpenRouteService</h4>
-              <p>Chọn tab API bên trái, click lên bản đồ Leaflet để đặt điểm, sau đó nhấn <strong>Chạy API Test</strong>.</p>
+              <h4 data-i18n="ins.emptyTitle">Ready to test OpenRouteService</h4>
+              <p data-i18n-html="ins.emptyDesc">Choose an API tab on the left, click on the Leaflet map to place points, then click <strong>Run API Test</strong>.</p>
             </div>
           </div>
 
           <!-- Request & cURL View -->
           <div id="ins-request" class="ins-pane hidden">
             <div class="code-toolbar">
-              <span class="code-title">Request Payload (Có thể chỉnh sửa rồi chạy lại)</span>
+              <span class="code-title" data-i18n="ins.reqTitle">Request Payload (Editable &amp; re-runnable)</span>
               <div class="btn-group">
-                <button type="button" id="btn-copy-curl" class="btn btn-secondary btn-xs"><i class="fa-regular fa-copy"></i> Copy cURL</button>
-                <button type="button" id="btn-run-edited-json" class="btn btn-primary btn-xs"><i class="fa-solid fa-play"></i> Chạy JSON này</button>
+                <button type="button" id="btn-copy-curl" class="btn btn-secondary btn-xs"><i class="fa-regular fa-copy"></i> <span data-i18n="btn.copyCurl">Copy cURL</span></button>
+                <button type="button" id="btn-run-edited-json" class="btn btn-primary btn-xs"><i class="fa-solid fa-play"></i> <span data-i18n="btn.runJson">Run JSON</span></button>
               </div>
             </div>
             <textarea id="editable-request-json" class="code-editor mono" spellcheck="false"></textarea>
             <div class="code-toolbar mt-3">
-              <span class="code-title"><i class="fa-solid fa-terminal"></i> cURL Command</span>
+              <span class="code-title"><i class="fa-solid fa-terminal"></i> <span data-i18n="ins.curlTitle">cURL Command</span></span>
             </div>
             <pre id="curl-preview" class="code-block mono"></pre>
           </div>
@@ -365,8 +368,8 @@
           <!-- Response JSON View -->
           <div id="ins-response" class="ins-pane hidden">
             <div class="code-toolbar">
-              <span class="code-title">Raw JSON Response</span>
-              <button type="button" id="btn-copy-response" class="btn btn-secondary btn-xs"><i class="fa-regular fa-copy"></i> Copy JSON</button>
+              <span class="code-title" data-i18n="ins.resTitle">Raw JSON Response</span>
+              <button type="button" id="btn-copy-response" class="btn btn-secondary btn-xs"><i class="fa-regular fa-copy"></i> <span data-i18n="btn.copyJson">Copy JSON</span></button>
             </div>
             <pre id="response-json-view" class="code-block mono">{}</pre>
           </div>
@@ -374,8 +377,8 @@
           <!-- History View -->
           <div id="ins-history" class="ins-pane hidden">
             <div class="code-toolbar">
-              <span class="code-title">Lịch sử các lần test trong phiên</span>
-              <button type="button" id="btn-clear-history" class="btn btn-ghost btn-xs danger-text">Xóa lịch sử</button>
+              <span class="code-title" data-i18n="ins.histTitle">Session request history</span>
+              <button type="button" id="btn-clear-history" class="btn btn-ghost btn-xs danger-text" data-i18n="btn.clearHistory">Clear history</button>
             </div>
             <div id="history-list" class="history-list"></div>
           </div>

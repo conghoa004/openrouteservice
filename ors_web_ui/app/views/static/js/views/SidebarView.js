@@ -1,3 +1,5 @@
+import { translate } from "../models/I18n.js";
+
 /**
  * SidebarView (Frontend View)
  * Manages the left-hand request builder panel, API tabs, coordinates list, and presets.
@@ -38,10 +40,10 @@ export class SidebarView {
     this.pointsSection.classList.toggle("hidden", isRaw);
   }
 
-  renderPoints(points, activeTab, { onChangePoint, onRemovePoint }) {
+  renderPoints(points, activeTab, { onChangePoint, onRemovePoint, lang = "en" }) {
     this.pointsCountEl.textContent = String(points.length);
     if (points.length === 0) {
-      this.pointsListEl.innerHTML = `<div class="block-hint">Chưa có điểm nào. Hãy click lên bản đồ để chọn tọa độ.</div>`;
+      this.pointsListEl.innerHTML = `<div class="block-hint">${translate(lang, "points.empty")}</div>`;
       return;
     }
 
@@ -74,7 +76,7 @@ export class SidebarView {
           <input type="number" step="0.00001" class="point-coord-input" data-axis="lng" value="${pt.lng}" title="Longitude (Kinh độ)" />
           <input type="number" step="0.00001" class="point-coord-input" data-axis="lat" value="${pt.lat}" title="Latitude (Vĩ độ)" />
         </div>
-        <button type="button" class="btn btn-ghost btn-xs danger-text" title="Xóa điểm"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" class="btn btn-ghost btn-xs danger-text" title="${translate(lang, "title.removePoint")}"><i class="fa-solid fa-xmark"></i></button>
       `;
 
       const lngInput = row.querySelector('[data-axis="lng"]');
@@ -97,8 +99,8 @@ export class SidebarView {
     });
   }
 
-  renderPresets(presets) {
-    this.presetSelect.innerHTML = `<option value="">Tải kịch bản mẫu...</option>`;
+  renderPresets(presets, lang = "en") {
+    this.presetSelect.innerHTML = `<option value="">${translate(lang, "preset.placeholder")}</option>`;
     presets.forEach((p) => {
       const opt = document.createElement("option");
       opt.value = p.id;
@@ -107,12 +109,12 @@ export class SidebarView {
     });
   }
 
-  setLoading(isLoading) {
+  setLoading(isLoading, lang = "en") {
     this.runButton.disabled = isLoading;
     this.runSpinner.classList.toggle("hidden", !isLoading);
     this.runLabel.innerHTML = isLoading
-      ? "Đang gọi ORS..."
-      : `<i class="fa-solid fa-play"></i> Chạy API Test`;
+      ? translate(lang, "btn.calling")
+      : `<i class="fa-solid fa-play"></i> <span>${translate(lang, "btn.run")}</span>`;
   }
 
   /**
