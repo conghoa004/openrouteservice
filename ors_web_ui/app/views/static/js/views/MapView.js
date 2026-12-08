@@ -204,14 +204,16 @@ export class MapView {
     const featuresSorted = [...data.features].sort(
       (a, b) => (b.properties?.value || 0) - (a.properties?.value || 0)
     );
+    const uniqueValues = [...new Set(featuresSorted.map((f) => f.properties?.value))].sort((a, b) => (b || 0) - (a || 0));
 
+    const legendSeen = new Set();
     const legendRows = [];
     const layer = L.geoJSON(
       { type: "FeatureCollection", features: featuresSorted },
       {
         style: (feature) => {
-          const idx = featuresSorted.indexOf(feature);
-          const color = colors[idx % colors.length];
+          const valIdx = uniqueValues.indexOf(feature.properties?.value);
+          const color = colors[(valIdx >= 0 ? valIdx : 0) % colors.length];
           return {
             color,
             weight: 2,
@@ -221,14 +223,20 @@ export class MapView {
         },
         onEachFeature: (feature, fLayer) => {
           const val = feature.properties?.value;
+          const groupIdx = feature.properties?.group_index;
           const area = feature.properties?.area;
           const label = val >= 60 ? `${Math.round(val / 60)} ${translate(lang, "map.min")} (${val}s)` : `${val}`;
           const areaText = area ? `${(area / 1_000_000).toFixed(2)} km²` : "—";
-          fLayer.bindPopup(`<strong>Isochrone: ${label}</strong><br/>${translate(lang, "map.area")}: ${areaText}`);
-          const idx = featuresSorted.indexOf(feature);
-          legendRows.push(
-            `<div class="legend-row"><span class="legend-swatch" style="background:${colors[idx % colors.length]}"></span><span>${label} • ${areaText}</span></div>`
-          );
+          const centerTag = groupIdx != null ? ` (#${groupIdx + 1})` : "";
+          fLayer.bindPopup(`<strong>Isochrone${centerTag}: ${label}</strong><br/>${translate(lang, "map.area")}: ${areaText}`);
+          const valIdx = uniqueValues.indexOf(val);
+          const color = colors[(valIdx >= 0 ? valIdx : 0) % colors.length];
+          if (!legendSeen.has(val)) {
+            legendSeen.add(val);
+            legendRows.push(
+              `<div class="legend-row"><span class="legend-swatch" style="background:${color}"></span><span>${label}</span></div>`
+            );
+          }
         },
       }
     ).addTo(this.resultsLayer);

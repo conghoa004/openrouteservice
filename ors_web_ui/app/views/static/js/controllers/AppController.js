@@ -69,10 +69,6 @@ export class AppController {
   _bindMapEvents() {
     this.mapView.onMapClick((lng, lat) => {
       if (!this.state.clickToAdd || this.state.activeTab === "raw") return;
-      if (this.state.activeTab === "isochrones" && this.state.points.length >= 2) {
-        this.state.setPoints([{ lng, lat, label: "Isochrone Center" }]);
-        return;
-      }
       this.state.addPoint(lng, lat);
     });
 

@@ -96,7 +96,8 @@ ors:
 
     isochrones:
       enabled: true
-      maximum_intervals: 10
+      maximum_locations: 10
+      maximum_intervals: 3
 
 server:
   port: 8082
